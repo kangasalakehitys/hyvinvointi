@@ -5,8 +5,11 @@
   "description": "Kangasalan hyvinvointityön indikaattoriraportti",
   "scripts": {
     "update": "node scripts/update.mjs",
-    "sotkanet": "node scripts/fetch-sotkanet.mjs",
-    "vaesto": "node scripts/fetch-statfin.mjs",
+    "sotkanet": "node scripts/update.mjs sotkanet",
+    "vaesto": "node scripts/update.mjs vaesto",
     "serve": "npx --yes http-server -p 8080 -c-1 ."
+  },
+  "devDependencies": {
+    "pdfjs-dist": "4.10.38"
   }
 }

@@ -42,9 +42,9 @@
     return o;
   };
 
-  // Kehitys: pylväät (Kangasala tai Pirkanmaa) + viivat vertailualueille, sama y-akseli
+  // Kehitys: Kangasala pylväinä + viivat vertailualueille (Pirkanmaa, koko maa), sama y-akseli
   HY.optTrend = function (item, variant, cfg, opts = {}) {
-    const focus = variant.series[cfg.home] ? cfg.home : 'Pirkanmaa';
+    const focus = cfg.home;
     const ys = HY.years(variant.series);
     const o = base();
     const refs = cfg.references.filter(r => r !== focus && variant.series[r]);
@@ -56,13 +56,13 @@
     o.tooltip = { ...o.tooltip, trigger: 'axis', valueFormatter: v => HY.fmt(v, item) };
     o.series = [{
       name: focus, type: 'bar', barMaxWidth: 34,
-      itemStyle: { color: focus === cfg.home ? C.red : C.cyan, borderRadius: [4, 4, 0, 0] },
+      itemStyle: { color: C.red, borderRadius: [4, 4, 0, 0] },
       data: ys.map(y => variant.series[focus]?.[y] ?? null),
       label: { show: ys.length <= 8, position: 'top', fontFamily: FONT, fontSize: 12, color: '#1d1d1f', formatter: p => HY.fmt(p.value, item, { noUnit: true }) }
     }];
     if (showRefs) for (const r of refs) {
       o.series.push({
-        name: r + (r === 'Koko maa' && item.nationalComputed ? ' (kuntien ka.)' : ''), type: 'line', smooth: 0.5, connectNulls: true, symbol: 'circle', symbolSize: 8,
+        name: r, type: 'line', smooth: 0.5, connectNulls: true, symbol: 'circle', symbolSize: 8,
         lineStyle: { width: 2.5, color: REF_COLOR[r] }, itemStyle: { color: REF_COLOR[r], borderColor: '#ffffff', borderWidth: 2, borderType: 'solid' },
         data: ys.map(y => variant.series[r]?.[y] ?? null)
       });
@@ -102,7 +102,7 @@
   HY.optTea = function (items, cfg) {
     const rows = items.map(it => {
       const s = it.variants[0].series; const ys = Object.keys(s[cfg.home] || {}).map(Number).sort((a, b) => a - b); const y = ys.at(-1);
-      return { name: it.tea, year: y, home: s[cfg.home]?.[y], nat: s['Koko maa']?.[y], computed: it.nationalComputed };
+      return { name: it.tea, year: y, home: s[cfg.home]?.[y], nat: s['Koko maa']?.[y] };
     }).reverse();
     const o = base();
     o.grid = { left: 8, right: 40, top: 34, bottom: 8, containLabel: true };

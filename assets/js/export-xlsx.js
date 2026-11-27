@@ -1,41 +1,47 @@
-/* Kaikki indikaattoritulokset yhteen XLSX-tiedostoon (SheetJS). Vastuutaho-saraketta ei viedä. */
+/* Kaikki indikaattoritulokset yhteen XLSX-tiedostoon (SheetJS). Vastuutaho-saraketta ei viedä.
+   Jokaisella arvorivillä: yläluokka, alateema, indikaattori, ryhmä, alue, vuosi, arvo, yksikkö, tietolähde. */
 (function (HY) {
   HY.exportXlsx = function (store) {
     const { cfg, items, vaesto } = store;
     const catTitle = Object.fromEntries(cfg.categories.map(c => [c.id, c.title]));
-    const order = Object.fromEntries(cfg.categories.map((c, i) => [c.id, i]));
-    const sorted = items.slice().sort((a, b) => order[a.category] - order[b.category]);
-
-    const long = [];
-    const analysis = [];
-    for (const it of sorted) {
+    const long = [], summary = [], quality = [];
+    for (const it of items) {
       for (const v of it.variants) {
+        const vi = HY.vItem(it, v);
+        const base = { 'Yläluokka': catTitle[it.category], 'Alateema': it.section, 'Indikaattori': it.title, 'Ryhmä': v.label || '' };
         for (const [region, ys] of Object.entries(v.series)) {
           for (const [y, val] of Object.entries(ys)) {
-            long.push({ 'Yläluokka': catTitle[it.category], 'Osio': it.section, 'Indikaattori': it.title, 'Ryhmä': v.label || '', 'Alue': region, 'Vuosi': +y, 'Arvo': val, 'Lähde': it.source, 'Sotkanet-id': v.sotkanetId || '' });
+            long.push({ ...base, 'Alue': region, 'Vuosi': +y, 'Arvo': val, 'Yksikkö': vi.unit || '', 'Tietolähde': it.source, 'Lähteen tunniste': String(v.key ?? ''), 'Lähdekuvaus': it.sourceText || '' });
           }
         }
         const a = HY.analyse(it, v, cfg);
-        analysis.push({ 'Yläluokka': catTitle[it.category], 'Indikaattori': it.title, 'Ryhmä': v.label || '', 'Viimeisin vuosi': a.latestYear ?? '', 'Arvo': a.latest ?? '', 'Edellinen vuosi': a.prevYear ?? '', 'Edellinen arvo': a.prev ?? '', 'Suunta': HY.statusLabel[a.status], 'Analyysi': a.text });
+        summary.push({ ...base, 'Tila': HY.statusText[v.status], 'Viimeisin vuosi': a.latestYear ?? '', 'Arvo': a.latest ?? '', 'Yksikkö': vi.unit || '', 'Edellinen vuosi': a.prevYear ?? '', 'Edellinen arvo': a.prev ?? '', 'Muutoksen suunta': HY.statusLabel[a.status], 'Yhteenveto': a.text, 'Tietolähde': it.source });
+        quality.push({ ...base, 'Tila': HY.statusText[v.status], 'Tietolähde': it.source, 'Lähteen tunniste': String(v.key ?? ''), 'Huomio': v.note || '' });
       }
     }
+    const groups = vaesto.groups;
     const pop = [];
     for (const [region, ys] of Object.entries(vaesto.values)) for (const [y, r] of Object.entries(ys)) {
-      pop.push({ 'Alue': region, 'Vuosi': +y, 'Koko väestö': r.yhteensa, '0–14-vuotiaat': r['0-14'], '0–14 %': +(r['0-14'] / r.yhteensa * 100).toFixed(1), '15–64-vuotiaat': r['15-64'], '15–64 %': +(r['15-64'] / r.yhteensa * 100).toFixed(1), '65+ vuotiaat': r['65-'], '65+ %': +(r['65-'] / r.yhteensa * 100).toFixed(1) });
+      for (const g of groups) {
+        pop.push({ 'Yläluokka': catTitle[cfg.categories[0].id], 'Alateema': 'Väestö', 'Indikaattori': g.label, 'Alue': region, 'Vuosi': +y, 'Lukumäärä': r[g.id], 'Osuus väestöstä, %': +(r[g.id] / r.yhteensa * 100).toFixed(1), 'Tietolähde': vaesto.source });
+      }
     }
+    for (const u of store.unusedExcel) quality.push({ 'Yläluokka': '', 'Alateema': '', 'Indikaattori': u, 'Ryhmä': '', 'Tila': 'Ei käytössä', 'Tietolähde': cfg.sources.excel.name, 'Lähteen tunniste': u, 'Huomio': 'Excelin Alakategoria, jota Word-luokittelun indikaattorit eivät käytä.' });
 
     const wb = XLSX.utils.book_new();
-    const add = (rows, name, widths) => { const ws = XLSX.utils.json_to_sheet(rows); ws['!cols'] = widths.map(w => ({ wch: w })); ws['!autofilter'] = { ref: ws['!ref'] }; XLSX.utils.book_append_sheet(wb, ws, name); };
-    add(analysis, 'Yhteenveto', [26, 60, 14, 12, 10, 12, 12, 22, 110]);
-    add(long, 'Indikaattorit', [26, 30, 70, 14, 14, 8, 10, 30, 12]);
-    add(pop, 'Väestö', [14, 8, 12, 12, 8, 12, 8, 12, 8]);
+    const add = (rows, name, widths) => { const ws = XLSX.utils.json_to_sheet(rows); ws['!cols'] = widths.map(w => ({ wch: w })); if (ws['!ref']) ws['!autofilter'] = { ref: ws['!ref'] }; XLSX.utils.book_append_sheet(wb, ws, name); };
+    add(summary, 'Yhteenveto', [34, 30, 60, 16, 16, 12, 10, 10, 12, 12, 22, 110, 34]);
+    add(long, 'Indikaattorit', [34, 30, 60, 16, 14, 8, 10, 10, 40, 22, 50]);
+    add(pop, 'Väestö', [34, 10, 22, 14, 8, 12, 14, 34]);
+    add(quality, 'Tietojen tila', [34, 30, 60, 16, 16, 40, 26, 110]);
     const info = [
       { 'Tieto': 'Raportti', 'Arvo': 'Kangasalan hyvinvointityön indikaattorit' },
       { 'Tieto': 'Luotu', 'Arvo': new Date().toLocaleString('fi-FI') },
       { 'Tieto': 'Rajapintatiedot päivitetty', 'Arvo': store.meta?.updated ? new Date(store.meta.updated).toLocaleString('fi-FI') : '' },
-      { 'Tieto': 'Lähteet', 'Arvo': 'Sotkanet (THL), Tilastokeskus 11re, Kangasalan kaupungin omat tiedot' }
+      { 'Tieto': 'Luokittelu', 'Arvo': 'HYTE-indikaattorit alateemoittain (Word-tiedosto)' },
+      { 'Tieto': 'Lähteet', 'Arvo': [...Object.values(cfg.sources).map(s => s.name), vaesto.source].join('; ') }
     ];
-    add(info, 'Tietoja', [28, 70]);
+    add(info, 'Tietoja', [28, 120]);
     XLSX.writeFile(wb, `kangasala-hyvinvointi-indikaattorit-${new Date().toISOString().slice(0, 10)}.xlsx`, { compression: true });
   };
 })(window.HY);

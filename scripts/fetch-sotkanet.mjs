@@ -1,41 +1,25 @@
 // Hakee config/indicators.json-tiedoston Sotkanet-indikaattorit → data/sotkanet.json
-// Rajapinta: https://sotkanet.fi/rest/1.1 (avoin, ei kirjautumista)
-import { readFile, writeFile } from 'node:fs/promises';
+// Rajapinta: https://sotkanet.fi/rest/1.1 (avoin, ei kirjautumista). Sukupuoli: yhteensä. Kaikki vuodet.
 import { fileURLToPath } from 'node:url';
+import { readConfig, keysFor, getJson, writeMerged } from './lib.mjs';
 
-const ROOT = new URL('../', import.meta.url);
 const API = 'https://sotkanet.fi/rest/1.1';
 const FIRST_YEAR = 1990;
 
-async function getJson(url, tries = 3) {
-  for (let i = 1; ; i++) {
-    try {
-      const res = await fetch(url, { headers: { Accept: 'application/json' } });
-      if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`);
-      return await res.json();
-    } catch (err) {
-      if (i >= tries) throw err;
-      await new Promise(r => setTimeout(r, 1000 * i));
-    }
-  }
-}
-
 async function pool(items, size, fn) {
-  const out = []; let next = 0;
+  let next = 0;
   await Promise.all(Array.from({ length: size }, async () => {
-    while (next < items.length) { const i = next++; out[i] = await fn(items[i], i); }
+    while (next < items.length) { const i = next++; await fn(items[i], i); }
   }));
-  return out;
 }
 
 export async function fetchSotkanet() {
-  const config = JSON.parse(await readFile(new URL('config/indicators.json', ROOT), 'utf8'));
+  const config = await readConfig();
   const wanted = [...config.municipalities, ...config.references];
 
   // Alueet nimen ja tyypin perusteella (kunta, maakunta, maa)
   const regions = await getJson(`${API}/regions`);
   const regionName = {};
-  const kuntaIds = new Set(regions.filter(r => r.category === 'KUNTA').map(r => r.id));
   for (const r of regions) {
     const n = r.title.fi;
     const ok = (r.category === 'KUNTA' && config.municipalities.includes(n))
@@ -46,7 +30,7 @@ export async function fetchSotkanet() {
   const missing = wanted.filter(n => !Object.values(regionName).includes(n));
   if (missing.length) throw new Error(`Sotkanet-alueita ei löytynyt: ${missing.join(', ')}`);
 
-  const ids = [...new Set(config.indicators.filter(i => i.source === 'sotkanet').flatMap(i => i.variants.map(v => v.id)))];
+  const ids = keysFor(config, 'sotkanet');
   const thisYear = new Date().getFullYear();
   const years = Array.from({ length: thisYear - FIRST_YEAR + 1 }, (_, k) => `years=${FIRST_YEAR + k}`).join('&');
 
@@ -58,36 +42,27 @@ export async function fetchSotkanet() {
       getJson(`${API}/json?indicator=${id}&${years}&genders=total`)
     ]);
     const values = {};
-    const kuntaSum = {};
     for (const row of rows) {
-      if (row.value == null) continue;
-      if (kuntaIds.has(row.region)) { const k = (kuntaSum[row.year] ??= [0, 0]); k[0] += row.value; k[1]++; }
+      if (row.value == null || row.gender !== 'total') continue;
       const name = regionName[row.region];
       if (name) (values[name] ??= {})[row.year] = row.value;
     }
-    // Jos koko maan arvoa ei julkaista (esim. TEAviisari), lasketaan kuntien keskiarvo
-    let nationalComputed = false;
-    if (!values['Koko maa'] && Object.keys(kuntaSum).length) {
-      nationalComputed = true;
-      values['Koko maa'] = Object.fromEntries(Object.entries(kuntaSum).map(([y, [sum, n]]) => [y, Math.round(sum / n * 10) / 10]));
-    }
-    if (!values[config.home]) empty.push(id);
-    result.indicators[id] = {
+    const entry = {
       title: meta.title?.fi,
       organization: meta.organization?.title?.fi ?? null,
       decimals: meta.decimals ?? null,
       updated: meta['data-updated'] ?? null,
-      description: (meta.description?.fi || '').trim(),
-      nationalComputed,
       values
     };
+    if (!values[config.home]) { empty.push(id); entry.status = 'puuttuu'; entry.note = `Sotkanetissa ei ole ${config.home}-arvoja tälle indikaattorille.`; }
+    result.indicators[id] = entry;
     process.stdout.write('.');
   });
   process.stdout.write('\n');
 
-  await writeFile(new URL('data/sotkanet.json', ROOT), JSON.stringify(result));
+  await writeMerged('data/sotkanet.json', result);
   console.log(`Sotkanet: ${ids.length} indikaattoria tallennettu data/sotkanet.json`);
-  if (empty.length) console.log(`  Huom: ei ${config.home}-arvoja (käytetään Pirkanmaa/koko maa): ${empty.join(', ')}`);
+  if (empty.length) console.log(`  Huom: ei ${config.home}-arvoja: ${empty.join(', ')}`);
   return result;
 }
 

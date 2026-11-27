@@ -1,1211 +1,348 @@
 {
-  "_ohje": "Uusi Sotkanet-indikaattori: lisää rivi indicators-listaan (source: sotkanet, variants: [{label, id}]) ja aja npm run update. Uusi Excel-kategoria: lisää excelCategories-karttaan. better: lower = pienempi on parempi, higher = suurempi on parempi, null = ei arvotusta.",
+  "_ohje": [
+    "Rakenne noudattaa tiedostoa HYTE_indikaattorit_alateemoittain_suomi.docx: categories = yläluokat, sections = alateemat, indicators = alateeman indikaattorit.",
+    "Indikaattori: { id, title, source, variants:[{ label, id | excel }], unit, better, sourceText }.",
+    "source viittaa sources-karttaan. Rajapintalähteen variantin id on avain lähteen datatiedostossa (Sotkanetissa indikaattorinumero). Excel-lähteen variantin excel = Excelin Alakategoria-sarakkeen arvo.",
+    "Uusi Sotkanet-indikaattori: lisää rivi alateemaan ja aja npm run update. Uusi Excel-indikaattori: lisää rivi (source: excel) ja Exceliin rivit samalla Alakategoria-nimellä.",
+    "Uusi tietolähde: tee scripts/fetch-<lähde>.mjs, lisää se scripts/update.mjs-listaan ja sources-karttaan.",
+    "better: lower = pienempi on parempi, higher = suurempi on parempi, null = ei arvotusta."
+  ],
   "home": "Kangasala",
   "homeIn": "Kangasalla",
-  "municipalities": [
-    "Kangasala",
-    "Lempäälä",
-    "Nokia",
-    "Orivesi",
-    "Pirkkala",
-    "Tampere",
-    "Vesilahti",
-    "Ylöjärvi"
-  ],
-  "references": [
-    "Pirkanmaa",
-    "Koko maa"
-  ],
+  "municipalities": ["Kangasala", "Lempäälä", "Nokia", "Orivesi", "Pirkkala", "Tampere", "Vesilahti", "Ylöjärvi"],
+  "municipalityCodes": { "Kangasala": "211", "Lempäälä": "418", "Nokia": "536", "Orivesi": "562", "Pirkkala": "604", "Tampere": "837", "Vesilahti": "922", "Ylöjärvi": "980" },
+  "references": ["Pirkanmaa", "Koko maa"],
   "ownData": {
     "url": "data/hyte_data_kangasala.xlsx",
     "_url_ohje": "Voit vaihtaa osoitteeksi myös raw.githubusercontent.com-osoitteen, jolloin Excel luetaan suoraan GitHubista."
   },
+  "sources": {
+    "sotkanet": { "file": "data/sotkanet.json", "name": "Sotkanet / THL", "url": "https://sotkanet.fi" },
+    "tieliikenne": { "file": "data/tieliikenne.json", "name": "Tilastokeskus, tieliikenneonnettomuustilasto (12qh)", "url": "https://pxdata.stat.fi/PxWeb/pxweb/fi/StatFin/StatFin__ton/statfin_ton_pxt_12qh.px/" },
+    "lipas": { "file": "data/lipas.json", "name": "LIPAS (Jyväskylän yliopisto)", "url": "https://www.lipas.fi" },
+    "liiteri": { "file": "data/liiteri.json", "name": "Liiteri, Suomen ympäristökeskus SYKE", "url": "https://liiteri.ymparisto.fi" },
+    "kuntaliitto": { "file": "data/kuntaliitto.json", "name": "Kuntaliitto, Hyvinvointi-indikaattori", "url": "https://www.kuntaliitto.fi/hyvinvointi-ja-sivistys/hyvinvoinnin-ja-terveyden-edistaminen/hyvinvointi-indikaattori" },
+    "pirha": { "file": "data/pirha.json", "name": "Pirkanmaan hyvinvointialue, Pirkanmaan turvallisuuskysely", "url": "https://www.pirha.fi/asiakkaalle/turvallisuutesi-tueksi/turvallisuuskysely" },
+    "teaviisari": { "file": "data/teaviisari.json", "name": "THL, TEAviisari", "url": "https://teaviisari.fi/teaviisari/fi/tulokset" },
+    "thl-ktk": { "file": "data/thl-ktk.json", "name": "THL, Kouluterveyskyselyn tietokantakuutio", "url": "https://sampo.thl.fi/pivot/prod/fi/ktk" },
+    "excel": { "name": "Kangasalan kaupunki (oma tieto)" }
+  },
   "categories": [
     {
-      "id": "vaestorakenne",
-      "title": "Väestörakenne",
-      "icon": "users",
+      "id": "vaesto",
+      "title": "Väestö ja hyvinvoinnin yleiskuva",
+      "short": "Väestö ja yleiskuva",
       "image": "kaupunki-ilmakuva.jpg",
-      "photos": [
-        "areena.jpg"
-      ],
-      "intro": "Väestön määrä ja ikärakenne ovat hyvinvointityön lähtökohta: ne kertovat, kenelle palveluja suunnitellaan."
+      "photos": ["areena.jpg", "auringonkukat.jpg"],
+      "intro": "Väestön määrä ja rakenne sekä hyvinvoinnin, terveyden ja työllisyyden yleiskuva.",
+      "sections": [
+        {
+          "title": "Väestö",
+          "type": "population",
+          "indicators": [
+            { "id": "yksinasuvat-75", "title": "Yksinasuvat 75 vuotta täyttäneet, % vastaavan ikäisestä asuntoväestöstä", "source": "sotkanet", "unit": "%", "better": null, "sourceText": "Sotkanet, ind. 237 / Tilastokeskus / Vähimmäistieto", "variants": [{ "label": "", "id": 237 }] },
+            { "id": "asuntokunnat-lapset", "title": "Asuntokunnat, joissa on vähintään yksi alle 18-vuotias henkilö, % kaikista asuntokunnista", "source": "sotkanet", "unit": "%", "better": null, "sourceText": "Sotkanet, ind. 2445", "variants": [{ "label": "", "id": 2445 }] }
+          ]
+        },
+        {
+          "title": "Hyvinvointi ja terveys",
+          "indicators": [
+            { "id": "hyvinvointi-indikaattori", "title": "Hyvinvointi-indikaattori", "source": "kuntaliitto", "better": "higher", "sourceText": "Kuntaliiton Hyvinvointi-indikaattori, Kangasalan kokonaispiste", "variants": [{ "label": "", "id": "hyvinvointi-indeksi" }] },
+            { "id": "sairastavuusindeksi", "title": "Sairastavuusindeksi, ikävakioitu", "source": "sotkanet", "better": "lower", "sourceText": "Sotkanet, ind. 5641", "variants": [{ "label": "", "id": 5641 }] }
+          ]
+        },
+        {
+          "title": "Työllisyys ja toimeentulo",
+          "indicators": [
+            { "id": "tyolliset", "title": "Työlliset, % väestöstä", "source": "sotkanet", "unit": "%", "better": "higher", "sourceText": "Sotkanet, ind. 2328", "variants": [{ "label": "", "id": 2328 }] },
+            { "id": "tyottomat", "title": "Työttömät, % työvoimasta", "source": "sotkanet", "unit": "%", "better": "lower", "sourceText": "Sotkanet, ind. 181", "variants": [{ "label": "", "id": 181 }] }
+          ]
+        }
+      ]
     },
     {
-      "id": "arjen-ymparistot",
-      "title": "Arjen ympäristöt",
-      "icon": "map",
-      "image": "pyorat.jpg",
-      "photos": [
-        "bussi.jpg",
-        "luontopolku.jpg"
-      ],
-      "intro": "Liikenneturvallisuus, joukkoliikenne sekä liikuntapaikat ja -reitit tekevät arjesta sujuvaa ja aktiivista."
+      "id": "valinnat",
+      "title": "Painopiste 1: Hyvinvointia ja terveyttä edistävät valinnat",
+      "short": "Terveyttä edistävät valinnat",
+      "image": "uimahalli-ystavat.jpg",
+      "photos": ["luistimet.jpg", "kouluruoka.jpg", "maalaus.jpg", "harju.jpg", "konsertti.jpg", "opiskelijat.jpg", "teatteri.jpg"],
+      "intro": "Liikkuminen, ravitsemus ja uni, mielen hyvinvointi, päihteet, kulttuuri sekä terveys, koulutus ja työkyky.",
+      "sections": [
+        {
+          "title": "Liikkuminen ja fyysinen toimintakyky",
+          "indicators": [
+            { "id": "harrastaa-viikoittain", "title": "Harrastaa jotakin vähintään kerran viikossa, %", "source": "sotkanet", "unit": "%", "better": "higher", "sourceText": "Sotkanet, ind. 27, 24, 25, 26", "variants": [{ "label": "4.–5. lk", "id": 27 }, { "label": "8.–9. lk", "id": 24 }, { "label": "Ammatillinen", "id": 26 }, { "label": "Lukio", "id": 25 }] },
+            { "id": "liikuntavalitunnit", "title": "Koulussa on pitkät liikuntavälitunnit", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 5316 / Perusopetuksen TEAviisari / HYTE-kerroin", "variants": [{ "label": "", "id": 5316 }] },
+            { "id": "liikkumisryhmat", "title": "Kunnassa järjestetään kohdennettuja liikkumisryhmiä liikuntaseuratoiminnan ulkopuolella oleville lapsille ja nuorille", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 5327 / Liikunnan TEAviisari / HYTE-kerroin", "variants": [{ "label": "", "id": 5327 }] },
+            { "id": "heikko-toimintakyky", "title": "Heikko fyysinen toimintakyky, %", "source": "sotkanet", "unit": "%", "better": "lower", "sourceText": "Sotkanet, ind. 5477, 5478", "variants": [{ "label": "5. lk", "id": 5477 }, { "label": "8. lk", "id": 5478 }] },
+            { "id": "liikunta-max1h", "title": "Harrastaa hengästyttävää liikuntaa vapaa-ajalla korkeintaan tunnin viikossa, %", "source": "sotkanet", "unit": "%", "better": "lower", "sourceText": "Sotkanet, ind. 3905, 3939, 3924", "variants": [{ "label": "8.–9. lk", "id": 3905 }, { "label": "Ammatillinen", "id": 3939 }, { "label": "Lukio", "id": 3924 }] }
+          ]
+        },
+        {
+          "title": "Ravitsemus ja uni",
+          "indicators": [
+            { "id": "kouluruokailusuositus", "title": "Koulussa noudatetaan Valtion ravitsemusneuvottelukunnan kouluruokailusuositusta koululounaan ja välipalojen järjestämisessä", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 5317 / Perusopetuksen TEAviisari / HYTE-kerroin", "variants": [{ "label": "", "id": 5317 }] },
+            { "id": "koululounas", "title": "Ei syö koululounasta päivittäin, %", "source": "sotkanet", "unit": "%", "better": "lower", "sourceText": "Sotkanet, ind. 3904, 3938, 3923", "variants": [{ "label": "8.–9. lk", "id": 3904 }, { "label": "Ammatillinen", "id": 3938 }, { "label": "Lukio", "id": 3923 }] },
+            { "id": "uni-8h", "title": "Nukkuu arkisin vähintään kahdeksan tuntia, %", "source": "thl-ktk", "unit": "%", "better": "higher", "sourceText": "THL:n Kouluterveyskyselyn tietokantakuutio, avoin rajapinta", "variants": [{ "label": "8.–9. lk", "id": "nukkuu-8h-perusopetus" }, { "label": "Ammatillinen", "id": "nukkuu-8h-ammatillinen" }, { "label": "Lukio", "id": "nukkuu-8h-lukio" }] }
+          ]
+        },
+        {
+          "title": "Mielen hyvinvointi",
+          "indicators": [
+            { "id": "ahdistuneisuus", "title": "Kohtalainen tai vaikea ahdistuneisuus, %", "source": "sotkanet", "unit": "%", "better": "lower", "sourceText": "Sotkanet, ind. 328, 346, 337", "variants": [{ "label": "8.–9. lk", "id": 328 }, { "label": "Ammatillinen", "id": 346 }, { "label": "Lukio", "id": 337 }] },
+            { "id": "depressiolaakkeet", "title": "Depressiolääkkeistä korvausta saaneet, % vastaavan ikäisestä väestöstä", "source": "sotkanet", "unit": "%", "better": "lower", "sourceText": "Sotkanet, ind. 2355, 2356, 690", "variants": [{ "label": "18–24 v", "id": 2355 }, { "label": "25–64 v", "id": 2356 }, { "label": "65+", "id": 690 }] },
+            { "id": "masennusoireilu", "title": "Vähintään kaksi viikkoa kestänyt masennusoireilu, %", "source": "sotkanet", "unit": "%", "better": "lower", "sourceText": "Sotkanet, ind. 4855, 4857, 4856", "variants": [{ "label": "8.–9. lk", "id": 4855 }, { "label": "Ammatillinen", "id": 4857 }, { "label": "Lukio", "id": 4856 }] }
+          ]
+        },
+        {
+          "title": "Päihteet ja nikotiinituotteet",
+          "indicators": [
+            { "id": "nikotiini-paivittain", "title": "Käyttää päivittäin tupakkaa, sähkötupakkaa, nuuskaa tai nikotiinipusseja, %", "source": "sotkanet", "unit": "%", "better": "lower", "sourceText": "Sotkanet, ind. 4730, 4731, 4732", "variants": [{ "label": "8.–9. lk", "id": 4730 }, { "label": "Ammatillinen", "id": 4731 }, { "label": "Lukio", "id": 4732 }] },
+            { "id": "tosi-humalassa", "title": "Tosi humalassa vähintään kerran kuukaudessa, %", "source": "sotkanet", "unit": "%", "better": "lower", "sourceText": "Sotkanet, ind. 289, 3935, 3920", "variants": [{ "label": "8.–9. lk", "id": 289 }, { "label": "Ammatillinen", "id": 3935 }, { "label": "Lukio", "id": 3920 }] },
+            { "id": "kannabis", "title": "Kokeillut kannabista vähintään kaksi kertaa, %", "source": "sotkanet", "unit": "%", "better": "lower", "sourceText": "Sotkanet, ind. 488, 490, 489", "variants": [{ "label": "8.–9. lk", "id": 488 }, { "label": "Ammatillinen", "id": 490 }, { "label": "Lukio", "id": 489 }] },
+            { "id": "tupakointi", "title": "Päivittäin tupakoivien osuus, %", "source": "sotkanet", "unit": "%", "better": "lower", "sourceText": "Sotkanet, ind. 4405, 4406", "variants": [{ "label": "20–64 v", "id": 4405 }, { "label": "65+", "id": 4406 }] },
+            { "id": "humala", "title": "Alkoholia humalahakuisesti käyttävien osuus, %", "source": "sotkanet", "unit": "%", "better": "lower", "sourceText": "Sotkanet, ind. 4419, 4420", "variants": [{ "label": "20–64 v", "id": 4419 }, { "label": "65+", "id": 4420 }] },
+            { "id": "alkoholi-liikaa", "title": "Alkoholia liikaa käyttävien osuus, %", "source": "sotkanet", "unit": "%", "better": "lower", "sourceText": "Sotkanet, ind. 4412, 4413", "variants": [{ "label": "20–64 v", "id": 4412 }, { "label": "65+", "id": 4413 }] }
+          ]
+        },
+        {
+          "title": "Kulttuuri",
+          "indicators": [
+            { "id": "kulttuuri-kynnys", "title": "Kunta madaltaa kulttuuriin osallistumisen kynnystä", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 3984 / Kulttuurin TEAviisari / HYTE-kerroin", "variants": [{ "label": "", "id": 3984 }] },
+            { "id": "kulttuuritapahtumat", "title": "Kulttuuritapahtumiin osallistujat", "source": "excel", "better": null, "sourceText": "Kaupungin oma tieto", "variants": [{ "label": "", "excel": "Kulttuuritapahtumien kävijämäärät" }] },
+            { "id": "kulttuurikasvatus", "title": "Lasten kulttuurikasvatuksen tavoittavuus", "source": "excel", "better": null, "sourceText": "Kaupungin oma tieto", "variants": [{ "label": "", "excel": "Lasten kulttuurikasvatuksen tavoittavuus" }] },
+            { "id": "kulttuuripalvelut", "title": "Kulttuuripalvelujen kävijämäärät", "source": "excel", "better": null, "sourceText": "Kaupungin oma tieto", "variants": [{ "label": "", "excel": "Kulttuuripalvelujen kävijämäärät" }] }
+          ]
+        },
+        {
+          "title": "Terveys, koulutus, toimeentulo ja työkyky",
+          "indicators": [
+            { "id": "terveydentila", "title": "Kokee terveydentilansa keskinkertaiseksi tai huonoksi, %", "source": "sotkanet", "unit": "%", "better": "lower", "sourceText": "Sotkanet, ind. 4817, 286, 3931, 3916; HYTE-kertoimen skaalattu ind. 5301", "variants": [{ "label": "4.–5. lk", "id": 4817 }, { "label": "8.–9. lk", "id": 286 }, { "label": "Ammatillinen", "id": 3931 }, { "label": "Lukio", "id": 3916 }, { "label": "Skaalattu (HYTE)", "id": 5301, "unit": "", "better": "higher" }] },
+            { "id": "koulutuksen-ulkopuolella", "title": "Koulutuksen ulkopuolelle jääneet 17–24-vuotiaat, % vastaavan ikäisestä väestöstä", "source": "sotkanet", "unit": "%", "better": "lower", "sourceText": "Sotkanet, ind. 3219; HYTE-kertoimen skaalattu ind. 5304", "variants": [{ "label": "Alkuperäinen", "id": 3219 }, { "label": "Skaalattu (HYTE)", "id": 5304, "unit": "", "better": "higher" }] },
+            { "id": "toimeentulotuki", "title": "Toimeentulotukea pitkäaikaisesti saaneet 25–64-vuotiaat, % vastaavan ikäisestä väestöstä", "source": "sotkanet", "unit": "%", "better": "lower", "sourceText": "Sotkanet, ind. 234; HYTE-kertoimen skaalattu ind. 5306", "variants": [{ "label": "Alkuperäinen", "id": 234 }, { "label": "Skaalattu (HYTE)", "id": 5306, "unit": "", "better": "higher" }] },
+            { "id": "tyokyvyttomyys", "title": "Työkyvyttömyyseläkettä saavat 25–64-vuotiaat, % vastaavan ikäisestä väestöstä", "source": "sotkanet", "unit": "%", "better": "lower", "sourceText": "Sotkanet, ind. 306; HYTE-kertoimen skaalattu ind. 5307", "variants": [{ "label": "Alkuperäinen", "id": 306 }, { "label": "Skaalattu (HYTE)", "id": 5307, "unit": "", "better": "higher" }] }
+          ]
+        },
+        {
+          "title": "TEAviisari toimialoittain",
+          "type": "tea",
+          "indicators": [
+            { "id": "tea-kaikki", "tea": "Kaikki sektorit", "title": "TEAviisari, kaikki sektorit", "source": "sotkanet", "better": "higher", "sourceText": "THL:n TEAviisari (Sotkanet, ind. 3675)", "variants": [{ "label": "", "id": 3675 }] },
+            { "id": "tea-kuntajohto", "tea": "Kuntajohto", "title": "TEAviisari, kuntajohto", "source": "sotkanet", "better": "higher", "sourceText": "THL:n TEAviisari (Sotkanet, ind. 4072)", "variants": [{ "label": "", "id": 4072 }] },
+            { "id": "tea-perusopetus", "tea": "Perusopetus", "title": "TEAviisari, perusopetus", "source": "sotkanet", "better": "higher", "sourceText": "THL:n TEAviisari (Sotkanet, ind. 4093)", "variants": [{ "label": "", "id": 4093 }] },
+            { "id": "tea-liikunta", "tea": "Liikunta", "title": "TEAviisari, liikunta", "source": "sotkanet", "better": "higher", "sourceText": "THL:n TEAviisari (Sotkanet, ind. 4094)", "variants": [{ "label": "", "id": 4094 }] },
+            { "id": "tea-kulttuuri", "tea": "Kulttuuri", "title": "TEAviisari, kulttuuri", "source": "sotkanet", "better": "higher", "sourceText": "THL:n TEAviisari (Sotkanet, ind. 4224)", "variants": [{ "label": "", "id": 4224 }] },
+            { "id": "tea-lukio", "tea": "Lukiokoulutus", "title": "TEAviisari, lukiokoulutus", "source": "sotkanet", "better": "higher", "sourceText": "THL:n TEAviisari (Sotkanet, ind. 4074)", "variants": [{ "label": "", "id": 4074 }] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "osallisuus",
+      "title": "Painopiste 2: Osallisuus, yhteenkuuluvuus ja yhteisöllisyys",
+      "short": "Osallisuus ja yhteisöllisyys",
+      "image": "nuoret-oleskelu.jpg",
+      "photos": ["bandi.jpg", "seminaari.jpg", "trampoliini.jpg"],
+      "intro": "Osallisuuden ja hyvinvoinnin kokemus, osallistuminen ja vaikuttaminen sekä harrastus- ja yhteisötoiminta.",
+      "sections": [
+        {
+          "title": "Osallisuuden ja hyvinvoinnin kokemus",
+          "indicators": [
+            { "id": "heikko-osallisuus", "title": "Erittäin heikko osallisuuden kokemus, %", "source": "sotkanet", "unit": "%", "better": "lower", "sourceText": "Sotkanet, ind. 5680, 5682, 5681", "variants": [{ "label": "8.–9. lk", "id": 5680 }, { "label": "Ammatillinen", "id": 5682 }, { "label": "Lukio", "id": 5681 }] },
+            { "id": "tyytyvainen-elamaan", "title": "Tyytyväinen elämäänsä tällä hetkellä, %", "source": "sotkanet", "unit": "%", "better": "higher", "sourceText": "Sotkanet, ind. 4811, 4700, 4701, 4702", "variants": [{ "label": "4.–5. lk", "id": 4811 }, { "label": "8.–9. lk", "id": 4700 }, { "label": "Ammatillinen", "id": 4701 }, { "label": "Lukio", "id": 4702 }] }
+          ]
+        },
+        {
+          "title": "Osallistuminen ja vaikuttaminen",
+          "indicators": [
+            { "id": "asukasraadit", "title": "Kunnan palveluiden suunnittelussa ja kehittämisessä hyödynnetään asukasraateja ja foorumeja", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 5335 / Kuntajohdon TEAviisari / HYTE-kerroin", "variants": [{ "label": "", "id": 5335 }] },
+            { "id": "seurojen-yhteiskokous", "title": "Kunta kutsuu säännöllisesti koolle liikuntaseurojen ja yhdistysten yhteiskokouksen", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 5321 / Liikunnan TEAviisari / HYTE-kerroin", "variants": [{ "label": "", "id": 5321 }] },
+            { "id": "tea-kuntajohto-osallisuus", "title": "Kuntajohdon TEAviisari, osallisuuspisteet", "source": "teaviisari", "better": "higher", "sourceText": "THL:n TEAviisari, Kuntajohto, Osallisuus-ulottuvuus", "variants": [{ "label": "", "id": "KES:KESOsa" }] }
+          ]
+        },
+        {
+          "title": "Harrastus- ja yhteisötoiminta",
+          "indicators": [
+            { "id": "nuorisotilat", "title": "Nuorisotilatoiminnassa mukana olevien nuorten määrä", "source": "excel", "better": null, "sourceText": "Kaupungin oma tilasto", "variants": [{ "label": "", "excel": "Nuorisotilatoiminnassa mukana olevien nuorten määrä" }] },
+            { "id": "harrastamisen-malli", "title": "Harrastamisen malliin osallistuneet lapset ja nuoret", "source": "excel", "better": null, "sourceText": "Kaupungin oma tilasto", "variants": [{ "label": "", "excel": "Harrastamisen mallin kerhoihin osallistuneet lapset ja nuoret" }] },
+            { "id": "yhteisollisyysavustukset", "title": "Yhteisöllisyyttä ja osallisuutta edistävät avustukset", "source": "excel", "better": null, "sourceText": "Kaupungin oma tilasto", "variants": [{ "label": "", "excel": "Avustetut yhdistykset (yhteisöllisyyttä ja osallisuutta edistävät avustukset)" }] },
+            { "id": "avustetut-kulttuuri", "title": "Avustetut kulttuuriyhdistykset, säätiöt ja työryhmät / jäsenmäärä", "source": "excel", "better": null, "sourceText": "Kaupungin oma tilasto", "variants": [{ "label": "Kpl", "excel": "Avustetut kulttuuriyhdistykset, säätiöt ja työryhmät, kpl" }, { "label": "Jäsenmäärä", "excel": "Avustettujen kulttuuriyhdistysten jäsenmäärä" }] },
+            { "id": "avustetut-liikuntaseurat", "title": "Avustetut liikuntaseurat / jäsenmäärä", "source": "excel", "better": null, "sourceText": "Kaupungin oma tilasto", "variants": [{ "label": "Kpl", "excel": "Avustetut liikuntaseurat, kpl" }, { "label": "Jäsenmäärä", "excel": "Avustettujen liikuntaseurojen jäsenmäärä" }] },
+            { "id": "avustetut-nuorisojarjestot", "title": "Avustetut nuorisojärjestöt, kpl / jäsenmäärä", "source": "excel", "better": null, "sourceText": "Kaupungin oma tilasto", "variants": [{ "label": "Kpl", "excel": "Avustetut nuorisojärjestöt, kpl" }, { "label": "Jäsenmäärä", "excel": "Avustettujen nuorisojärjestöjen jäsenmäärä" }] }
+          ]
+        }
+      ]
     },
     {
       "id": "turvallisuus",
-      "title": "Turvallisuus",
-      "icon": "shield",
+      "title": "Painopiste 3: Arjen turvallisuus ja hyvinvointia tukevat elinympäristöt",
+      "short": "Arjen turvallisuus",
       "image": "leikkipuisto.jpg",
-      "photos": [
-        "lapset-leikki.jpg"
-      ],
-      "intro": "Turvallinen kasvuympäristö ja turvallinen asuinympäristö ovat hyvinvoinnin perusta."
+      "photos": ["lapset-leikki.jpg", "luontopolku.jpg", "yomaisema.jpg"],
+      "intro": "Lasten ja nuorten turvallisuus, rikokset ja yleinen turvallisuus, ikääntyneiden turvallisuus sekä lähivirkistysalueiden saavutettavuus.",
+      "sections": [
+        {
+          "title": "Lasten ja nuorten turvallisuus",
+          "indicators": [
+            { "id": "kouluympariston-tarkastus", "title": "Kouluympäristön terveellisyyden ja turvallisuuden sekä kouluyhteisön hyvinvoinnin tarkastaminen kolmen vuoden välein", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 5309 / Perusopetuksen TEAviisari / HYTE-kerroin", "variants": [{ "label": "", "id": 5309 }] },
+            { "id": "koulukiusaaminen", "title": "Koulukiusattuna vähintään kerran viikossa, %", "source": "sotkanet", "unit": "%", "better": "lower", "sourceText": "Sotkanet, ind. 4834, 1514, 3928, 3913", "variants": [{ "label": "4.–5. lk", "id": 4834 }, { "label": "8.–9. lk", "id": 1514 }, { "label": "Ammatillinen", "id": 3928 }, { "label": "Lukio", "id": 3913 }] },
+            { "id": "vanhempien-vakivalta", "title": "Kokenut vanhempien tai muiden huolta pitävien aikuisten fyysistä väkivaltaa vuoden aikana, %", "source": "sotkanet", "unit": "%", "better": "lower", "sourceText": "Sotkanet, ind. 4890, 4956, 4958, 4957", "variants": [{ "label": "4.–5. lk", "id": 4890 }, { "label": "8.–9. lk", "id": 4956 }, { "label": "Ammatillinen", "id": 4958 }, { "label": "Lukio", "id": 4957 }] },
+            { "id": "seksuaalinen-ahdistelu", "title": "Kokenut häiritsevää seksuaalista ehdottelua tai ahdistelua vuoden aikana, %", "source": "sotkanet", "unit": "%", "better": "lower", "sourceText": "Sotkanet, ind. 4938, 4940, 4939", "variants": [{ "label": "8.–9. lk", "id": 4938 }, { "label": "Ammatillinen", "id": 4940 }, { "label": "Lukio", "id": 4939 }] }
+          ]
+        },
+        {
+          "title": "Rikokset ja yleinen turvallisuus",
+          "indicators": [
+            { "id": "rikokset-henki", "title": "Poliisin tietoon tulleet henkeen ja terveyteen kohdistuneet rikokset / 1 000 asukasta", "source": "sotkanet", "better": "lower", "sourceText": "Sotkanet, ind. 3113", "variants": [{ "label": "", "id": 3113 }] },
+            { "id": "rikokset-huume", "title": "Poliisin tietoon tulleet kaikki huumausainerikokset / 1 000 asukasta", "source": "sotkanet", "better": "lower", "sourceText": "Sotkanet, ind. 3093", "variants": [{ "label": "", "id": 3093 }] },
+            { "id": "rikokset-omaisuus", "title": "Poliisin tietoon tulleet omaisuusrikokset / 1 000 asukasta", "source": "sotkanet", "better": "lower", "sourceText": "Sotkanet, ind. 3114", "variants": [{ "label": "", "id": 3114 }] }
+          ]
+        },
+        {
+          "title": "Ikääntyneiden turvallisuus",
+          "indicators": [
+            { "id": "kaatumiset", "title": "Kaatumisiin ja putoamisiin liittyvät hoitojaksot 65 vuotta täyttäneillä henkilöillä / 10 000 vastaavan ikäistä", "source": "sotkanet", "better": "lower", "sourceText": "Sotkanet, ind. 3959 / Vähimmäistieto / HYTE-kerroin", "variants": [{ "label": "", "id": 3959 }] }
+          ]
+        },
+        {
+          "title": "Lähivirkistysalueiden saavutettavuus",
+          "indicators": [
+            { "id": "lahivirkistys-300m", "title": "Lähivirkistysalueen saavutettavuus, enintään 300 metrin etäisyydellä asuvat, %", "source": "liiteri", "unit": "%", "better": "higher", "sourceText": "Liiteri, SYKE: Lähivirkistykseen soveltuvien alueiden saavutettavuus, prosentti, enintään 300 m", "variants": [{ "label": "", "id": "9116" }] }
+          ]
+        }
+      ]
     },
     {
-      "id": "vapaa-aika",
-      "title": "Vapaa-aika ja harrastaminen",
-      "icon": "music",
-      "image": "bandi.jpg",
-      "photos": [
-        "trampoliini.jpg",
-        "konsertti.jpg",
-        "kirjasto.jpg"
-      ],
-      "intro": "Nuorisotyö, harrastamisen malli, kulttuuri- ja liikuntapalvelut sekä järjestöt tarjoavat mahdollisuuksia mielekkääseen vapaa-aikaan."
+      "id": "liikkuminen",
+      "title": "Painopiste 4: Turvallinen ja kestävä liikkuminen",
+      "short": "Turvallinen liikkuminen",
+      "image": "pyorat.jpg",
+      "photos": ["bussi.jpg", "luontopolku.jpg", "harju.jpg"],
+      "intro": "Joukko- ja palveluliikenne, kävelyn, pyöräilyn ja liikunnan olosuhteet, liikenneturvallisuus sekä koettu turvallisuus.",
+      "sections": [
+        {
+          "title": "Joukkoliikenne ja palveluliikenne",
+          "indicators": [
+            { "id": "pysakkietaisyys", "title": "Enintään yhden kilometrin etäisyydellä säännöllisen liikenteen joukkoliikenteen pysäkistä asuvat, % väestöstä", "source": "excel", "unit": "%", "better": "higher", "sourceText": "Kaupungin paikkatieto", "variants": [{ "label": "", "excel": "Enintään yhden kilometrin etäisyydellä säännöllisen liikenteen joukkoliikenteen pysäkistä asuvat, % väestöstä" }] },
+            { "id": "joukkoliikenne", "title": "Joukkoliikenteen käyttäjämäärät", "source": "excel", "better": null, "sourceText": "Nysse", "variants": [{ "label": "", "excel": "Joukkoliikenteen matkamäärät" }] },
+            { "id": "palveluliikenne", "title": "Palveluliikenteen matkamäärät", "source": "excel", "better": null, "sourceText": "Kaupungin oma tilasto tai palveluntuottaja", "variants": [{ "label": "", "excel": "Palveluliikenteen matkamäärät" }] }
+          ]
+        },
+        {
+          "title": "Kävelyn, pyöräilyn ja liikunnan olosuhteet",
+          "indicators": [
+            { "id": "kevyen-liikenteen-vaylat", "title": "Kevyen liikenteen väyliä, metriä/asukas", "source": "teaviisari", "better": "higher", "sourceText": "THL:n TEAviisari, Liikunta", "variants": [{ "label": "", "id": "LII:kevyen-liikenteen-vaylat" }] },
+            { "id": "liikuntareitit", "title": "Liikuntareittien pituus kilometreinä yhteensä", "source": "lipas", "unit": "km", "better": null, "sourceText": "LIPAS API V2: toiminnassa olevat reittimäiset liikunta- ja ulkoilupaikat", "variants": [{ "label": "", "id": "reitit-km" }] }
+          ]
+        },
+        {
+          "title": "Liikenneturvallisuus",
+          "indicators": [
+            { "id": "tieliikenne-loukkaantuneet", "title": "Tieliikenneonnettomuuksissa loukkaantuneet", "source": "tieliikenne", "better": "lower", "sourceText": "Tilastokeskus, StatFin, 12qh: Tieliikenneonnettomuuksissa loukkaantuneita (ml. vakavasti loukkaantuneet)", "variants": [{ "label": "", "id": "ton-louk" }] },
+            { "id": "tieliikenne-vakavasti", "title": "Tieliikenneonnettomuuksissa vakavasti loukkaantuneet", "source": "tieliikenne", "better": "lower", "sourceText": "Tilastokeskus, StatFin, 12qh: Tieliikenneonnettomuuksissa vakavasti loukkaantuneita", "variants": [{ "label": "", "id": "ton-loukv" }] },
+            { "id": "tieliikenne-kuolleet", "title": "Tieliikenneonnettomuuksissa kuolleet", "source": "tieliikenne", "better": "lower", "sourceText": "Tilastokeskus, StatFin, 12qh: Tieliikenneonnettomuuksissa kuolleita", "variants": [{ "label": "", "id": "ton-kuol" }] }
+          ]
+        },
+        {
+          "title": "Koettu turvallisuus",
+          "indicators": [
+            { "id": "elama-turvallista", "title": "Kokee oman elämänsä turvalliseksi, %", "source": "pirha", "unit": "%", "better": "higher", "sourceText": "Pirkanmaan turvallisuuskysely: \"Elämäni on turvallista\"", "variants": [{ "label": "", "id": "elama-turvallista" }] },
+            { "id": "asuinalue-turvallinen", "title": "Kokee asuinalueensa turvalliseksi, %", "source": "pirha", "unit": "%", "better": "higher", "sourceText": "Pirkanmaan turvallisuuskysely: \"Asuinalueeni on turvallinen\"", "variants": [{ "label": "", "id": "asuinalue-turvallinen" }] }
+          ]
+        }
+      ]
     },
     {
-      "id": "elintavat",
-      "title": "Elintavat",
-      "icon": "activity",
-      "image": "kouluruoka.jpg",
-      "photos": [
-        "luistimet.jpg",
-        "uimahalli.jpg"
-      ],
-      "intro": "Liikunta, ravinto ja uni ovat terveyden kulmakiviä kaikissa ikäryhmissä."
-    },
-    {
-      "id": "mielen-hyvinvointi",
-      "title": "Mielen hyvinvointi",
-      "icon": "heart",
-      "image": "maalaus.jpg",
-      "photos": [
-        "kasityo.jpg"
-      ],
-      "intro": "Mielen hyvinvointia seurataan lääkekorvausten ja nuorten oman kokemuksen kautta."
-    },
-    {
-      "id": "elamanlaatu",
-      "title": "Elämänlaatu",
-      "icon": "sun",
+      "id": "hyte-tunnusluvut",
+      "title": "HYTE-kerroin: tunnusluvut",
+      "short": "HYTE-kerroin",
       "image": "uimari.jpg",
-      "photos": [
-        "auringonkukat.jpg"
-      ],
-      "intro": "Tyytyväisyys elämään ja koettu elämänlaatu kokoavat yhteen monet hyvinvoinnin osatekijät."
+      "photos": ["konsertti.jpg"],
+      "intro": "HYTE-kerroin eli hyvinvoinnin ja terveyden edistämisen valtionosuuden lisäosa koostuu kunnan toimintaa kuvaavista prosessi-indikaattoreista ja väestön hyvinvointia kuvaavista tulosindikaattoreista.",
+      "sections": [
+        {
+          "title": "HYTE-kertoimen tunnusluvut",
+          "type": "kpi",
+          "indicators": [
+            { "id": "hyte-0-100", "title": "HYTE-kerroin 0–100", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 5340 / HYTE-kerroin", "variants": [{ "label": "", "id": 5340 }] },
+            { "id": "hyte-prosessi-ka", "title": "Prosessi-indikaattoreiden keskiarvo", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 5339 / HYTE-kerroin", "variants": [{ "label": "", "id": 5339 }] },
+            { "id": "hyte-tulos-ka", "title": "Tulosindikaattoreiden keskiarvo", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 5338 / HYTE-kerroin", "variants": [{ "label": "", "id": 5338 }] },
+            { "id": "hyte-eur-asukas", "title": "HYTE-kerroin, euroa/asukas", "source": "sotkanet", "unit": "€", "better": "higher", "sourceText": "Sotkanet, ind. 5341 / HYTE-kerroin", "variants": [{ "label": "", "id": 5341 }] },
+            { "id": "hyte-1000eur", "title": "HYTE-kerroin, 1 000 euroa", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 5355 / HYTE-kerroin", "variants": [{ "label": "", "id": 5355 }] }
+          ]
+        }
+      ]
     },
     {
-      "id": "paihteet-nuoret",
-      "title": "Päihteidenkäyttö, nuoret",
-      "icon": "alert",
-      "image": "harju.jpg",
-      "photos": [
-        "nupa.jpg"
-      ],
-      "intro": "Nuorten päihteiden, nikotiinituotteiden ja rahapelien käyttöä seurataan Kouluterveyskyselyn avulla."
-    },
-    {
-      "id": "paihteet-aikuiset",
-      "title": "Päihteiden käyttö, aikuiset",
-      "icon": "alert",
-      "image": "luontopolku.jpg",
+      "id": "hyte-prosessi",
+      "title": "HYTE-kerroin: prosessi-indikaattorit",
+      "short": "Prosessi-indikaattorit",
+      "image": "seminaari.jpg",
       "photos": [],
-      "intro": "Aikuisten tupakoinnin ja alkoholinkäytön tiedot ovat THL:n Terveytemme-tutkimuksesta. Kuntatieto näytetään, kun se on saatavilla, muuten Pirkanmaan taso."
-    },
-    {
-      "id": "hyte-kerroin",
-      "title": "Hyte-kerroin",
-      "icon": "award",
-      "image": "uimahalli-ystavat.jpg",
-      "photos": [
-        "konsertti.jpg"
-      ],
-      "intro": "HYTE-kerroin eli hyvinvoinnin ja terveyden edistämisen valtionosuuden lisäosa ohjaa kuntien hyvinvointityötä. Se koostuu toimintaa mittaavista prosessi-indikaattoreista ja väestön muutosta mittaavista tulosindikaattoreista."
-    },
-    {
-      "id": "teaviisari",
-      "title": "TEAviisari",
-      "icon": "compass",
-      "image": "teatteri.jpg",
-      "photos": [],
-      "intro": "TEAviisari mittaa kuntien terveydenedistämisaktiivisuutta seitsemällä sektorilla. Osa sektoreista päivittyy parillisina, osa parittomina vuosina. Pisteet ovat 0–100."
-    }
-  ],
-  "excelCategories": {
-    "Liikenne ja liikenneturvallisuus": "arjen-ymparistot",
-    "Liikuntapaikat ja -reitit": "arjen-ymparistot",
-    "Nuorisotyö": "vapaa-aika",
-    "Harrastamisen malli": "vapaa-aika",
-    "Koulujen kerhotoiminta": "vapaa-aika",
-    "Kulttuuripalvelut ja vapaasivistystyö": "vapaa-aika",
-    "Liikuntapalvelut": "vapaa-aika",
-    "3. Sektorin avustukset": "vapaa-aika",
-    "Päihteidenkäyttö, nuoret": "paihteet-nuoret"
-  },
-  "excelBetter": {
-    "Tieliikenneonnettomuuksissa loukkaantuneet": "lower",
-    "Tieliikenneonnettomuuksissa vakavasti loukkaantuneet": "lower",
-    "Tieliikenneonnettomuuksissa kuolleet": "lower",
-    "Käyttää nikotiinipusseja nykyisin": "lower"
-  },
-  "indicators": [
-    {
-      "id": "rikokset-henki",
-      "category": "turvallisuus",
-      "section": "Rikokset",
-      "source": "sotkanet",
-      "better": "lower",
-      "title": "Poliisin tietoon tulleet henkeen ja terveyteen kohdistuneet rikokset / 1 000 asukasta",
-      "variants": [
+      "intro": "Prosessi-indikaattorit kuvaavat kunnan hyvinvoinnin ja terveyden edistämisen toimintaa. Pisteet 0–100.",
+      "sections": [
         {
-          "label": "Kaikki",
-          "id": 3113
-        }
-      ]
-    },
-    {
-      "id": "rikokset-huume",
-      "category": "turvallisuus",
-      "section": "Rikokset",
-      "source": "sotkanet",
-      "better": "lower",
-      "title": "Poliisin tietoon tulleet kaikki huumausainerikokset / 1 000 asukasta",
-      "variants": [
-        {
-          "label": "Kaikki",
-          "id": 3093
-        }
-      ]
-    },
-    {
-      "id": "rikokset-omaisuus",
-      "category": "turvallisuus",
-      "section": "Rikokset",
-      "source": "sotkanet",
-      "better": "lower",
-      "title": "Poliisin tietoon tulleet omaisuusrikokset / 1 000 asukasta",
-      "variants": [
-        {
-          "label": "Kaikki",
-          "id": 3114
-        }
-      ]
-    },
-    {
-      "id": "tapaturmat-kaatumiset",
-      "category": "turvallisuus",
-      "section": "Tapaturmat",
-      "source": "sotkanet",
-      "better": "lower",
-      "title": "Kaatumisiin ja putoamisiin liittyvät hoitojaksot 65 vuotta täyttäneillä / 10 000 vastaavan ikäistä",
-      "variants": [
-        {
-          "label": "65+",
-          "id": 3959
-        }
-      ]
-    },
-    {
-      "id": "tapaturmat-koti",
-      "category": "turvallisuus",
-      "section": "Tapaturmat",
-      "source": "sotkanet",
-      "better": "lower",
-      "title": "Koti- ja vapaa-ajan tapaturmiin liittyvät hoitojaksot / 10 000 asukasta",
-      "variants": [
-        {
-          "label": "Kaikki",
-          "id": 3952
-        }
-      ]
-    },
-    {
-      "id": "seksuaalinen-ahdistelu",
-      "category": "turvallisuus",
-      "section": "Kouluterveyskysely",
-      "source": "sotkanet",
-      "better": "lower",
-      "unit": "%",
-      "title": "Kokenut häiritsevää seksuaalista ehdottelua tai ahdistelua vuoden aikana, %",
-      "variants": [
-        {
-          "label": "8.–9. lk",
-          "id": 4938
+          "title": "Kuntajohto",
+          "type": "process",
+          "image": "seminaari.jpg",
+          "indicators": [
+            { "id": "p-5336", "title": "Valtuustolle raportoidaan vuosittain väestön elintavoista ja niiden muutoksista", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 5336 / Kuntajohdon TEAviisari / HYTE-kerroin", "variants": [{ "label": "", "id": 5336 }] },
+            { "id": "p-5331", "title": "Talousarviossa ja taloussuunnitelmassa määritellään HYTE-tavoitteiden toteutumisen mittarit", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 5331 / Kuntajohdon TEAviisari / HYTE-kerroin", "variants": [{ "label": "", "id": 5331 }] },
+            { "id": "p-5330", "title": "Tarkastuslautakunta arvioi valtuustokausittain hyvinvointi- ja terveystavoitteiden toteutumista", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 5330 / Kuntajohdon TEAviisari / HYTE-kerroin", "variants": [{ "label": "", "id": 5330 }] },
+            { "id": "p-5333", "title": "Kunnassa on nimetty HYTE-työtä koordinoiva asiantuntija, suunnittelija tai vastaava", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 5333 / Kuntajohdon TEAviisari / HYTE-kerroin", "variants": [{ "label": "", "id": 5333 }] },
+            { "id": "p-5335", "title": "Palvelujen suunnittelussa ja kehittämisessä hyödynnetään asukasraateja ja foorumeja", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 5335 / Kuntajohdon TEAviisari / HYTE-kerroin", "variants": [{ "label": "", "id": 5335 }] }
+          ]
         },
         {
-          "label": "Lukio",
-          "id": 4939
+          "title": "Liikunta",
+          "type": "process",
+          "image": "luistimet.jpg",
+          "indicators": [
+            { "id": "p-5323", "title": "Lasten ja nuorten liikunta-aktiivisuutta raportoidaan vuosittain hyvinvointikertomuksessa tai vastaavassa", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 5323 / Liikunnan TEAviisari / HYTE-kerroin", "variants": [{ "label": "", "id": 5323 }] },
+            { "id": "p-5321", "title": "Kunta kutsuu säännöllisesti koolle liikuntaseurojen ja yhdistysten yhteiskokouksen", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 5321 / Liikunnan TEAviisari / HYTE-kerroin", "variants": [{ "label": "", "id": 5321 }] },
+            { "id": "p-5327", "title": "Kunta järjestää kohdennettuja liikkumisryhmiä seuratoiminnan ulkopuolella oleville lapsille ja nuorille", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 5327 / Liikunnan TEAviisari / HYTE-kerroin", "variants": [{ "label": "", "id": 5327 }] },
+            { "id": "p-5320", "title": "Liikunnan viranhaltijat osallistuvat toimielinten vaikutusten ennakkoarviointiin", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 5320 / Liikunnan TEAviisari / HYTE-kerroin", "variants": [{ "label": "", "id": 5320 }] },
+            { "id": "p-5328", "title": "Kunnassa toimii liikunnan edistämistä käsittelevä poikkihallinnollinen työryhmä", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 5328 / Liikunnan TEAviisari / HYTE-kerroin", "variants": [{ "label": "", "id": 5328 }] }
+          ]
         },
         {
-          "label": "Ammatillinen",
-          "id": 4940
-        }
-      ]
-    },
-    {
-      "id": "vanhempien-vakivalta",
-      "category": "turvallisuus",
-      "section": "Kouluterveyskysely",
-      "source": "sotkanet",
-      "better": "lower",
-      "unit": "%",
-      "title": "Kokenut vanhempien fyysistä väkivaltaa vuoden aikana, %",
-      "variants": [
-        {
-          "label": "4.–5. lk",
-          "id": 4890
+          "title": "Perusopetus",
+          "type": "process",
+          "image": "kouluruoka.jpg",
+          "indicators": [
+            { "id": "p-5309", "title": "Kouluympäristön terveellisyys ja turvallisuus sekä yhteisön hyvinvointi tarkastetaan kolmen vuoden välein", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 5309 / Perusopetuksen TEAviisari / HYTE-kerroin", "variants": [{ "label": "", "id": 5309 }] },
+            { "id": "p-5313", "title": "Oppilaiden poissaolojen kokonaismäärää seurataan koko koulussa", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 5313 / Perusopetuksen TEAviisari / HYTE-kerroin", "variants": [{ "label": "", "id": 5313 }] },
+            { "id": "p-5316", "title": "Koulussa on pitkät liikuntavälitunnit", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 5316 / Perusopetuksen TEAviisari / HYTE-kerroin", "variants": [{ "label": "", "id": 5316 }] },
+            { "id": "p-5317", "title": "Koulussa noudatetaan kouluruokailusuositusta koululounaan ja välipalojen järjestämisessä", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 5317 / Perusopetuksen TEAviisari / HYTE-kerroin", "variants": [{ "label": "", "id": 5317 }] }
+          ]
         },
         {
-          "label": "8.–9. lk",
-          "id": 4956
-        },
-        {
-          "label": "Lukio",
-          "id": 4957
-        },
-        {
-          "label": "Ammatillinen",
-          "id": 4958
+          "title": "Kulttuuri",
+          "type": "process",
+          "image": "teatteri.jpg",
+          "indicators": [
+            { "id": "p-3984", "title": "Kunta madaltaa kulttuuriin osallistumisen kynnystä", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 3984 / Kulttuurin TEAviisari / HYTE-kerroin", "variants": [{ "label": "", "id": 3984 }] }
+          ]
         }
       ]
     },
     {
-      "id": "harrastaa-viikoittain",
-      "category": "vapaa-aika",
-      "section": "Harrastaminen",
-      "source": "sotkanet",
-      "better": "higher",
-      "unit": "%",
-      "title": "Harrastaa jotakin ainakin kerran viikossa, %",
-      "variants": [
-        {
-          "label": "4.–5. lk",
-          "id": 27
-        },
-        {
-          "label": "8.–9. lk",
-          "id": 24
-        },
-        {
-          "label": "Lukio",
-          "id": 25
-        },
-        {
-          "label": "Ammatillinen",
-          "id": 26
-        }
-      ]
-    },
-    {
-      "id": "heikko-toimintakyky",
-      "category": "elintavat",
-      "section": "Liikunta ja toimintakyky",
-      "source": "sotkanet",
-      "better": "lower",
-      "unit": "%",
-      "title": "Heikko fyysinen toimintakyky (MOVE!), %",
-      "variants": [
-        {
-          "label": "5. lk",
-          "id": 5477
-        },
-        {
-          "label": "8. lk",
-          "id": 5478
-        }
-      ]
-    },
-    {
-      "id": "liikunta-max1h",
-      "category": "elintavat",
-      "section": "Liikunta ja toimintakyky",
-      "source": "sotkanet",
-      "better": "lower",
-      "unit": "%",
-      "title": "Harrastaa hengästyttävää liikuntaa vapaa-ajalla korkeintaan 1 h viikossa, %",
-      "variants": [
-        {
-          "label": "8.–9. lk",
-          "id": 3905
-        },
-        {
-          "label": "Lukio",
-          "id": 3924
-        },
-        {
-          "label": "Ammatillinen",
-          "id": 3939
-        }
-      ]
-    },
-    {
-      "id": "liian-vahan-liikkuvat",
-      "category": "elintavat",
-      "section": "Liikunta ja toimintakyky",
-      "source": "sotkanet",
-      "better": "lower",
-      "unit": "%",
-      "adult": true,
-      "title": "Terveysliikuntasuosituksen mukaan liian vähän liikkuvien osuus (%)",
-      "variants": [
-        {
-          "label": "20–64-v.",
-          "id": 5528
-        },
-        {
-          "label": "65+",
-          "id": 5529
-        }
-      ]
-    },
-    {
-      "id": "koululounas",
-      "category": "elintavat",
-      "section": "Ravinto ja uni",
-      "source": "sotkanet",
-      "better": "lower",
-      "unit": "%",
-      "title": "Ei syö koululounasta päivittäin, %",
-      "variants": [
-        {
-          "label": "8.–9. lk",
-          "id": 3904
-        },
-        {
-          "label": "Lukio",
-          "id": 3923
-        },
-        {
-          "label": "Ammatillinen",
-          "id": 3938
-        }
-      ]
-    },
-    {
-      "id": "uni-8h",
-      "category": "elintavat",
-      "section": "Ravinto ja uni",
-      "source": "sotkanet",
-      "better": "higher",
-      "unit": "%",
-      "transform": "100-x",
-      "title": "Nukkuu arkisin vähintään 8 tuntia, %",
-      "note": "Laskettu Sotkanetin indikaattorista \"Nukkuu arkisin alle 8 tuntia\" (100 − arvo).",
-      "variants": [
-        {
-          "label": "8.–9. lk",
-          "id": 3725
-        },
-        {
-          "label": "Lukio",
-          "id": 3726
-        },
-        {
-          "label": "Ammatillinen",
-          "id": 3727
-        }
-      ]
-    },
-    {
-      "id": "depressiolaakkeet",
-      "category": "mielen-hyvinvointi",
-      "section": "Depressiolääkkeet",
-      "source": "sotkanet",
-      "better": "lower",
-      "unit": "%",
-      "title": "Depressiolääkkeistä korvausta saaneet, % vastaavan ikäisestä väestöstä",
-      "variants": [
-        {
-          "label": "18–24-v.",
-          "id": 2355
-        },
-        {
-          "label": "25–64-v.",
-          "id": 2356
-        },
-        {
-          "label": "65+",
-          "id": 690
-        }
-      ]
-    },
-    {
-      "id": "masennusoireilu",
-      "category": "mielen-hyvinvointi",
-      "section": "Kouluterveyskysely",
-      "source": "sotkanet",
-      "better": "lower",
-      "unit": "%",
-      "title": "Vähintään kaksi viikkoa kestänyt masennusoireilu, %",
-      "variants": [
-        {
-          "label": "8.–9. lk",
-          "id": 4855
-        },
-        {
-          "label": "Lukio",
-          "id": 4856
-        },
-        {
-          "label": "Ammatillinen",
-          "id": 4857
-        }
-      ]
-    },
-    {
-      "id": "tyytyvainen-elamaan",
-      "category": "elamanlaatu",
-      "section": "Kouluterveyskysely",
-      "source": "sotkanet",
-      "better": "higher",
-      "unit": "%",
-      "title": "Tyytyväinen elämäänsä tällä hetkellä, %",
-      "variants": [
-        {
-          "label": "4.–5. lk",
-          "id": 4811
-        },
-        {
-          "label": "8.–9. lk",
-          "id": 4700
-        },
-        {
-          "label": "Lukio",
-          "id": 4702
-        },
-        {
-          "label": "Ammatillinen",
-          "id": 4701
-        }
-      ]
-    },
-    {
-      "id": "eurohis",
-      "category": "elamanlaatu",
-      "section": "Aikuiset",
-      "source": "sotkanet",
-      "better": "higher",
-      "unit": "%",
-      "adult": true,
-      "title": "Elämänlaatunsa (EuroHIS-8) hyväksi tuntevien osuus (%)",
-      "variants": [
-        {
-          "label": "20–64-v.",
-          "id": 4271
-        },
-        {
-          "label": "65+",
-          "id": 4272
-        }
-      ]
-    },
-    {
-      "id": "huolta-herattava",
-      "category": "paihteet-nuoret",
-      "section": "Kouluterveyskysely",
-      "source": "sotkanet",
-      "better": "lower",
-      "unit": "%",
-      "title": "Huolta herättävää päihteiden tai tupakka- ja nikotiinituotteiden käyttöä tai rahapelaamista, %",
-      "variants": [
-        {
-          "label": "8.–9. lk",
-          "id": 5362
-        },
-        {
-          "label": "Lukio",
-          "id": 5363
-        },
-        {
-          "label": "Ammatillinen",
-          "id": 5364
-        }
-      ]
-    },
-    {
-      "id": "rahapelit",
-      "category": "paihteet-nuoret",
-      "section": "Kouluterveyskysely",
-      "source": "sotkanet",
-      "better": "lower",
-      "unit": "%",
-      "title": "Pelaa rahapelejä viikoittain, %",
-      "variants": [
-        {
-          "label": "8.–9. lk",
-          "id": 3146
-        },
-        {
-          "label": "Lukio",
-          "id": 3151
-        },
-        {
-          "label": "Ammatillinen",
-          "id": 3156
-        }
-      ]
-    },
-    {
-      "id": "nikotiini-paivittain",
-      "category": "paihteet-nuoret",
-      "section": "Kouluterveyskysely",
-      "source": "sotkanet",
-      "better": "lower",
-      "unit": "%",
-      "title": "Käyttää päivittäin tupakkaa, sähkötupakkaa, nuuskaa tai nikotiinipusseja, %",
-      "variants": [
-        {
-          "label": "8.–9. lk",
-          "id": 4730
-        },
-        {
-          "label": "Lukio",
-          "id": 4732
-        },
-        {
-          "label": "Ammatillinen",
-          "id": 4731
-        }
-      ]
-    },
-    {
-      "id": "tupakointi",
-      "category": "paihteet-aikuiset",
-      "section": "Terveytemme-tutkimus",
-      "source": "sotkanet",
-      "better": "lower",
-      "unit": "%",
-      "adult": true,
-      "title": "Päivittäin tupakoivien osuus (%)",
-      "variants": [
-        {
-          "label": "20–64-v.",
-          "id": 4405
-        },
-        {
-          "label": "65+",
-          "id": 4406
-        }
-      ]
-    },
-    {
-      "id": "humala",
-      "category": "paihteet-aikuiset",
-      "section": "Terveytemme-tutkimus",
-      "source": "sotkanet",
-      "better": "lower",
-      "unit": "%",
-      "adult": true,
-      "title": "Alkoholia humalahakuisesti käyttävien osuus (AUDIT-1k) (%)",
-      "variants": [
-        {
-          "label": "20–64-v.",
-          "id": 4419
-        },
-        {
-          "label": "65+",
-          "id": 4420
-        }
-      ]
-    },
-    {
-      "id": "alkoholi-liikaa",
-      "category": "paihteet-aikuiset",
-      "section": "Terveytemme-tutkimus",
-      "source": "sotkanet",
-      "better": "lower",
-      "unit": "%",
-      "adult": true,
-      "title": "Alkoholia liikaa käyttävien osuus (AUDIT-C) (%)",
-      "variants": [
-        {
-          "label": "20–64-v.",
-          "id": 4412
-        },
-        {
-          "label": "65+",
-          "id": 4413
-        }
-      ]
-    },
-    {
-      "id": "hyte-kerroin-0-100",
-      "category": "hyte-kerroin",
-      "section": "Tuloslaskelma",
-      "kpi": true,
-      "source": "sotkanet",
-      "better": "higher",
-      "title": "HYTE-kerroin, 0–100",
-      "variants": [
-        {
-          "label": "",
-          "id": 5340
-        }
-      ]
-    },
-    {
-      "id": "hyte-tulos-ka",
-      "category": "hyte-kerroin",
-      "section": "Tuloslaskelma",
-      "kpi": true,
-      "source": "sotkanet",
-      "better": "higher",
-      "title": "Tulosindikaattoreiden keskiarvo (HYTE-kerroin)",
-      "variants": [
-        {
-          "label": "",
-          "id": 5338
-        }
-      ]
-    },
-    {
-      "id": "hyte-prosessi-ka",
-      "category": "hyte-kerroin",
-      "section": "Tuloslaskelma",
-      "kpi": true,
-      "source": "sotkanet",
-      "better": "higher",
-      "title": "Prosessi-indikaattoreiden keskiarvo (HYTE-kerroin)",
-      "variants": [
-        {
-          "label": "",
-          "id": 5339
-        }
-      ]
-    },
-    {
-      "id": "hyte-eur-asukas",
-      "category": "hyte-kerroin",
-      "section": "Tuloslaskelma",
-      "kpi": true,
-      "source": "sotkanet",
-      "better": "higher",
-      "unit": "€",
-      "title": "HYTE-kerroin euroa / asukas",
-      "variants": [
-        {
-          "label": "",
-          "id": 5341
-        }
-      ]
-    },
-    {
-      "id": "hyte-1000eur",
-      "category": "hyte-kerroin",
-      "section": "Tuloslaskelma",
-      "kpi": true,
-      "source": "sotkanet",
-      "better": "higher",
-      "noRegionalTotal": true,
-      "title": "HYTE-kerroin, 1 000 euroa",
-      "variants": [
-        {
-          "label": "",
-          "id": 5355
-        }
-      ]
-    },
-    {
-      "id": "hyte-o-terveys",
-      "category": "hyte-kerroin",
-      "section": "Tulosindikaattorit (alkuperäiset)",
-      "source": "sotkanet",
-      "better": "lower",
-      "unit": "%",
-      "title": "Kokee terveydentilansa keskinkertaiseksi tai huonoksi, % 8. ja 9. luokan oppilaista",
-      "variants": [
-        {
-          "label": "",
-          "id": 286
-        }
-      ]
-    },
-    {
-      "id": "hyte-o-ylipaino",
-      "category": "hyte-kerroin",
-      "section": "Tulosindikaattorit (alkuperäiset)",
-      "source": "sotkanet",
-      "better": "lower",
-      "unit": "%",
-      "title": "Ylipaino, % 8. ja 9. luokan oppilaista (-2023)",
-      "variants": [
-        {
-          "label": "",
-          "id": 3906
-        }
-      ]
-    },
-    {
-      "id": "hyte-o-koulutus",
-      "category": "hyte-kerroin",
-      "section": "Tulosindikaattorit (alkuperäiset)",
-      "source": "sotkanet",
-      "better": "lower",
-      "unit": "%",
-      "title": "Koulutuksen ulkopuolelle jääneet 17–24-vuotiaat, % vastaavan ikäisestä väestöstä",
-      "variants": [
-        {
-          "label": "",
-          "id": 3219
-        }
-      ]
-    },
-    {
-      "id": "hyte-o-toimeentulo",
-      "category": "hyte-kerroin",
-      "section": "Tulosindikaattorit (alkuperäiset)",
-      "source": "sotkanet",
-      "better": "lower",
-      "unit": "%",
-      "title": "Toimeentulotukea pitkäaikaisesti saaneet 25–64-vuotiaat, % vastaavan ikäisestä väestöstä",
-      "variants": [
-        {
-          "label": "",
-          "id": 234
-        }
-      ]
-    },
-    {
-      "id": "hyte-o-tyokyvyttomyys",
-      "category": "hyte-kerroin",
-      "section": "Tulosindikaattorit (alkuperäiset)",
-      "source": "sotkanet",
-      "better": "lower",
-      "unit": "%",
-      "title": "Työkyvyttömyyseläkettä saavat 25–64-vuotiaat, % vastaavan ikäisestä väestöstä",
-      "variants": [
-        {
-          "label": "",
-          "id": 306
-        }
-      ]
-    },
-    {
-      "id": "hyte-o-kaatumiset",
-      "category": "hyte-kerroin",
-      "section": "Tulosindikaattorit (alkuperäiset)",
-      "source": "sotkanet",
-      "better": "lower",
-      "title": "Kaatumisiin ja putoamisiin liittyvät hoitojaksot 65 vuotta täyttäneillä / 10 000 vastaavan ikäistä",
-      "variants": [
-        {
-          "label": "",
-          "id": 3959
-        }
-      ]
-    },
-    {
-      "id": "hyte-s-terveys",
-      "category": "hyte-kerroin",
-      "section": "Tulosindikaattorit (skaalatut, pisteet 0–100)",
-      "source": "sotkanet",
-      "better": "higher",
-      "title": "Kokee terveydentilansa keskinkertaiseksi tai huonoksi, skaalattu",
-      "variants": [
-        {
-          "label": "",
-          "id": 5301
-        }
-      ]
-    },
-    {
-      "id": "hyte-s-ylipaino",
-      "category": "hyte-kerroin",
-      "section": "Tulosindikaattorit (skaalatut, pisteet 0–100)",
-      "source": "sotkanet",
-      "better": "higher",
-      "title": "Ylipaino, skaalattu",
-      "variants": [
-        {
-          "label": "",
-          "id": 5303
-        }
-      ]
-    },
-    {
-      "id": "hyte-s-koulutus",
-      "category": "hyte-kerroin",
-      "section": "Tulosindikaattorit (skaalatut, pisteet 0–100)",
-      "source": "sotkanet",
-      "better": "higher",
-      "title": "Koulutuksen ulkopuolelle jääneet 17–24-vuotiaat, skaalattu",
-      "variants": [
-        {
-          "label": "",
-          "id": 5304
-        }
-      ]
-    },
-    {
-      "id": "hyte-s-toimeentulo",
-      "category": "hyte-kerroin",
-      "section": "Tulosindikaattorit (skaalatut, pisteet 0–100)",
-      "source": "sotkanet",
-      "better": "higher",
-      "title": "Toimeentulotukea pitkäaikaisesti saaneet 25–64-vuotiaat, skaalattu",
-      "variants": [
-        {
-          "label": "",
-          "id": 5306
-        }
-      ]
-    },
-    {
-      "id": "hyte-s-tyokyvyttomyys",
-      "category": "hyte-kerroin",
-      "section": "Tulosindikaattorit (skaalatut, pisteet 0–100)",
-      "source": "sotkanet",
-      "better": "higher",
-      "title": "Työkyvyttömyyseläkettä saavat 25–64-vuotiaat, skaalattu",
-      "variants": [
-        {
-          "label": "",
-          "id": 5307
-        }
-      ]
-    },
-    {
-      "id": "hyte-s-kaatumiset",
-      "category": "hyte-kerroin",
-      "section": "Tulosindikaattorit (skaalatut, pisteet 0–100)",
-      "source": "sotkanet",
-      "better": "higher",
-      "title": "Kaatumisiin ja putoamisiin liittyvät hoitojaksot 65 vuotta täyttäneillä, skaalattu",
-      "variants": [
-        {
-          "label": "",
-          "id": 5308
-        }
-      ]
-    },
-    {
-      "id": "hyte-p-5317",
-      "category": "hyte-kerroin",
-      "section": "Prosessi-indikaattorit",
-      "process": true,
-      "source": "sotkanet",
-      "better": "higher",
-      "variants": [
-        {
-          "label": "",
-          "id": 5317
-        }
-      ],
-      "title": "Koulussa noudatetaan Valtion ravitsemusneuvottelukunnan kouluruokailusuositusta koululounaan ja välipalojen järjestämisessä"
-    },
-    {
-      "id": "hyte-p-5316",
-      "category": "hyte-kerroin",
-      "section": "Prosessi-indikaattorit",
-      "process": true,
-      "source": "sotkanet",
-      "better": "higher",
-      "variants": [
-        {
-          "label": "",
-          "id": 5316
-        }
-      ],
-      "title": "Koulussa on pitkät liikuntavälitunnit"
-    },
-    {
-      "id": "hyte-p-5309",
-      "category": "hyte-kerroin",
-      "section": "Prosessi-indikaattorit",
-      "process": true,
-      "source": "sotkanet",
-      "better": "higher",
-      "variants": [
-        {
-          "label": "",
-          "id": 5309
-        }
-      ],
-      "title": "Kouluympäristön terveellisyyden ja turvallisuuden sekä kouluyhteisön hyvinvoinnin edistämisen tarkastus"
-    },
-    {
-      "id": "hyte-p-5335",
-      "category": "hyte-kerroin",
-      "section": "Prosessi-indikaattorit",
-      "process": true,
-      "source": "sotkanet",
-      "better": "higher",
-      "variants": [
-        {
-          "label": "",
-          "id": 5335
-        }
-      ],
-      "title": "Kunnan palvelujen suunnittelussa ja kehittämisessä hyödynnetään asukasraateja ja foorumeja"
-    },
-    {
-      "id": "hyte-p-5331",
-      "category": "hyte-kerroin",
-      "section": "Prosessi-indikaattorit",
-      "process": true,
-      "source": "sotkanet",
-      "better": "higher",
-      "variants": [
-        {
-          "label": "",
-          "id": 5331
-        }
-      ],
-      "title": "Talousarviossa ja -suunnitelmassa määritellään mittarit hyvinvoinnin ja terveyden edistämisen tavoitteiden seurantaan"
-    },
-    {
-      "id": "hyte-p-5330",
-      "category": "hyte-kerroin",
-      "section": "Prosessi-indikaattorit",
-      "process": true,
-      "source": "sotkanet",
-      "better": "higher",
-      "variants": [
-        {
-          "label": "",
-          "id": 5330
-        }
-      ],
-      "title": "Tarkastuslautakunnan arviointikertomuksessa arvioidaan hyvinvointi- ja terveystavoitteiden toteutuminen"
-    },
-    {
-      "id": "hyte-p-5327",
-      "category": "hyte-kerroin",
-      "section": "Prosessi-indikaattorit",
-      "process": true,
-      "source": "sotkanet",
-      "better": "higher",
-      "variants": [
-        {
-          "label": "",
-          "id": 5327
-        }
-      ],
-      "title": "Kohdennettuja liikkumisryhmiä liikuntaseuratoiminnan ulkopuolella oleville lapsille ja nuorille"
-    },
-    {
-      "id": "hyte-p-5333",
-      "category": "hyte-kerroin",
-      "section": "Prosessi-indikaattorit",
-      "process": true,
-      "source": "sotkanet",
-      "better": "higher",
-      "variants": [
-        {
-          "label": "",
-          "id": 5333
-        }
-      ],
-      "title": "Nimetty asiantuntija koordinoi hyvinvoinnin ja terveyden edistämistyötä"
-    },
-    {
-      "id": "hyte-p-5328",
-      "category": "hyte-kerroin",
-      "section": "Prosessi-indikaattorit",
-      "process": true,
-      "source": "sotkanet",
-      "better": "higher",
-      "variants": [
-        {
-          "label": "",
-          "id": 5328
-        }
-      ],
-      "title": "Liikunnan edistämistä käsittelevä poikkihallinnollinen työryhmä"
-    },
-    {
-      "id": "hyte-p-5321",
-      "category": "hyte-kerroin",
-      "section": "Prosessi-indikaattorit",
-      "process": true,
-      "source": "sotkanet",
-      "better": "higher",
-      "variants": [
-        {
-          "label": "",
-          "id": 5321
-        }
-      ],
-      "title": "Kunta kutsuu säännöllisesti koolle liikuntaseurojen ja yhdistysten yhteiskokouksen"
-    },
-    {
-      "id": "hyte-p-3984",
-      "category": "hyte-kerroin",
-      "section": "Prosessi-indikaattorit",
-      "process": true,
-      "source": "sotkanet",
-      "better": "higher",
-      "variants": [
-        {
-          "label": "",
-          "id": 3984
-        }
-      ],
-      "title": "Kunta madaltaa kulttuuriin osallistumisen kynnystä"
-    },
-    {
-      "id": "hyte-p-5323",
-      "category": "hyte-kerroin",
-      "section": "Prosessi-indikaattorit",
-      "process": true,
-      "source": "sotkanet",
-      "better": "higher",
-      "variants": [
-        {
-          "label": "",
-          "id": 5323
-        }
-      ],
-      "title": "Lasten ja nuorten liikunta-aktiivisuutta raportoidaan vuosittain hyvinvointikertomuksessa"
-    },
-    {
-      "id": "hyte-p-5320",
-      "category": "hyte-kerroin",
-      "section": "Prosessi-indikaattorit",
-      "process": true,
-      "source": "sotkanet",
-      "better": "higher",
-      "variants": [
-        {
-          "label": "",
-          "id": 5320
-        }
-      ],
-      "title": "Liikunnan edistämisen viranhaltijat osallistuvat vaikutusten ennakkoarviointiin"
-    },
-    {
-      "id": "hyte-p-5313",
-      "category": "hyte-kerroin",
-      "section": "Prosessi-indikaattorit",
-      "process": true,
-      "source": "sotkanet",
-      "better": "higher",
-      "variants": [
-        {
-          "label": "",
-          "id": 5313
-        }
-      ],
-      "title": "Oppilaiden poissaolojen kokonaismäärää seurataan koko koulussa"
-    },
-    {
-      "id": "hyte-p-5336",
-      "category": "hyte-kerroin",
-      "section": "Prosessi-indikaattorit",
-      "process": true,
-      "source": "sotkanet",
-      "better": "higher",
-      "variants": [
-        {
-          "label": "",
-          "id": 5336
-        }
-      ],
-      "title": "Valtuustolle raportoidaan vuosittain väestön elintavoista ja niiden muutoksista"
-    },
-    {
-      "id": "tea-kaikki",
-      "category": "teaviisari",
-      "section": "TEAviisarin pisteet",
-      "tea": "Kaikki sektorit",
-      "source": "sotkanet",
-      "better": "higher",
-      "title": "Terveydenedistämisaktiivisuus kunnassa (kaikki sektorit), pistemäärä",
-      "variants": [
-        {
-          "label": "",
-          "id": 3675
-        }
-      ]
-    },
-    {
-      "id": "tea-kuntajohto",
-      "category": "teaviisari",
-      "section": "TEAviisarin pisteet",
-      "tea": "Kuntajohto",
-      "source": "sotkanet",
-      "better": "higher",
-      "title": "Hyvinvoinnin ja terveyden edistäminen kuntajohdossa, pistemäärä",
-      "variants": [
-        {
-          "label": "",
-          "id": 4072
-        }
-      ]
-    },
-    {
-      "id": "tea-perusopetus",
-      "category": "teaviisari",
-      "section": "TEAviisarin pisteet",
-      "tea": "Perusopetus",
-      "source": "sotkanet",
-      "better": "higher",
-      "title": "Hyvinvoinnin ja terveyden edistäminen peruskouluissa, pistemäärä",
-      "variants": [
-        {
-          "label": "",
-          "id": 4093
-        }
-      ]
-    },
-    {
-      "id": "tea-liikunta",
-      "category": "teaviisari",
-      "section": "TEAviisarin pisteet",
-      "tea": "Liikunta",
-      "source": "sotkanet",
-      "better": "higher",
-      "title": "Liikunnan edistäminen kunnissa, pistemäärä",
-      "variants": [
-        {
-          "label": "",
-          "id": 4094
-        }
-      ]
-    },
-    {
-      "id": "tea-kulttuuri",
-      "category": "teaviisari",
-      "section": "TEAviisarin pisteet",
-      "tea": "Kulttuuri",
-      "source": "sotkanet",
-      "better": "higher",
-      "title": "Kulttuurin edistäminen kunnissa, pistemäärä",
-      "variants": [
-        {
-          "label": "",
-          "id": 4224
-        }
-      ]
-    },
-    {
-      "id": "tea-lukio",
-      "category": "teaviisari",
-      "section": "TEAviisarin pisteet",
-      "tea": "Lukiokoulutus",
-      "source": "sotkanet",
-      "better": "higher",
-      "title": "Hyvinvoinnin ja terveyden edistäminen lukioissa, pistemäärä",
-      "variants": [
-        {
-          "label": "",
-          "id": 4074
-        }
-      ]
-    },
-    {
-      "id": "tea-ammatillinen",
-      "category": "teaviisari",
-      "section": "TEAviisarin pisteet",
-      "tea": "Ammatillinen koulutus",
-      "source": "sotkanet",
-      "better": "higher",
-      "title": "Hyvinvoinnin ja terveyden edistäminen ammatillisessa peruskoulutuksessa, pistemäärä",
-      "variants": [
-        {
-          "label": "",
-          "id": 4073
+      "id": "hyte-tulos",
+      "title": "HYTE-kerroin: tulosindikaattorit",
+      "short": "Tulosindikaattorit",
+      "image": "opiskelijat.jpg",
+      "photos": ["uimahalli.jpg"],
+      "intro": "Tulosindikaattorit kuvaavat väestön hyvinvointia ja terveyttä. HYTE-kertoimessa ne on skaalattu pisteiksi 0–100.",
+      "sections": [
+        {
+          "title": "HYTE-kertoimen tulosindikaattorit",
+          "indicators": [
+            { "id": "t-terveydentila", "title": "Kokee terveydentilansa keskinkertaiseksi tai huonoksi, 8. ja 9. luokan oppilaat", "source": "sotkanet", "unit": "%", "better": "lower", "sourceText": "Sotkanet, ind. 286; HYTE-kertoimen skaalattu ind. 5301", "variants": [{ "label": "Alkuperäinen, %", "id": 286 }, { "label": "Skaalattu (0–100)", "id": 5301, "unit": "", "better": "higher" }] },
+            { "id": "t-koulutus", "title": "Koulutuksen ulkopuolelle jääneet 17–24-vuotiaat, %", "source": "sotkanet", "unit": "%", "better": "lower", "sourceText": "Sotkanet, ind. 3219; HYTE-kertoimen skaalattu ind. 5304", "variants": [{ "label": "Alkuperäinen, %", "id": 3219 }, { "label": "Skaalattu (0–100)", "id": 5304, "unit": "", "better": "higher" }] },
+            { "id": "t-toimeentulo", "title": "Toimeentulotukea pitkäaikaisesti saaneet 25–64-vuotiaat, %", "source": "sotkanet", "unit": "%", "better": "lower", "sourceText": "Sotkanet, ind. 234; HYTE-kertoimen skaalattu ind. 5306", "variants": [{ "label": "Alkuperäinen, %", "id": 234 }, { "label": "Skaalattu (0–100)", "id": 5306, "unit": "", "better": "higher" }] },
+            { "id": "t-tyokyvyttomyys", "title": "Työkyvyttömyyseläkettä saavat 25–64-vuotiaat, %", "source": "sotkanet", "unit": "%", "better": "lower", "sourceText": "Sotkanet, ind. 306; HYTE-kertoimen skaalattu ind. 5307", "variants": [{ "label": "Alkuperäinen, %", "id": 306 }, { "label": "Skaalattu (0–100)", "id": 5307, "unit": "", "better": "higher" }] },
+            { "id": "t-kaatumiset", "title": "Kaatumisiin ja putoamisiin liittyvät hoitojaksot 65 vuotta täyttäneillä / 10 000", "source": "sotkanet", "better": "lower", "sourceText": "Sotkanet, ind. 3959; HYTE-kertoimen skaalattu ind. 5308", "variants": [{ "label": "Alkuperäinen", "id": 3959 }, { "label": "Skaalattu (0–100)", "id": 5308, "better": "higher" }] }
+          ]
         }
       ]
     }

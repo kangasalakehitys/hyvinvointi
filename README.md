@@ -1,62 +1,94 @@
 # Kangasalan hyvinvointityön indikaattorit
 
-Staattinen verkkosivusto (GitHub Pages), joka näyttää Kangasalan hyvinvoinnin ja terveyden edistämisen indikaattorit, vertaa niitä seudun kuntiin (Lempäälä, Nokia, Orivesi, Pirkkala, Tampere, Vesilahti, Ylöjärvi) sekä Pirkanmaahan ja koko maahan.
+Staattinen verkkosivusto (GitHub Pages), joka näyttää Kangasalan hyvinvoinnin ja terveyden edistämisen indikaattorit ja vertaa niitä soveltuvin osin Tampereen kaupunkiseudun kuntiin (Lempäälä, Nokia, Orivesi, Pirkkala, Tampere, Vesilahti, Ylöjärvi) sekä koko maahan.
 
-- `index.html` on etusivu. Siinä ovat saateteksti, väestön tunnusluvut ja yläluokat.
-- `indikaattorit.html#<yläluokka>` näyttää yhden yläluokan kaikki indikaattorit, ja yläluokkavalikko pysyy näkyvissä.
-- **Lataa PPTX** luo selaimessa brändätyn esityksen koko aineistosta.
-- **Lataa XLSX** tallentaa kaikki tulokset, analyysit ja väestötiedot Excel-tiedostoon.
+Indikaattorit, niiden ryhmittely ja tietolähteet noudattavat tiedostoa `HYTE_indikaattorit_alateemoittain_suomi.docx` (palvelukuvaus: `prompti.md`).
+
+- `index.html` on etusivu. Siinä ovat saateteksti, väestön tunnusluvut, yläluokat ja tietojen tila.
+- `indikaattorit.html#<yläluokka>` näyttää yläluokan kaikki alateemat samalla sivulla. Jokaisella alateemalla on oma tulostaulukko ja indikaattorikortit. Yläluokkavalikko pysyy näkyvissä.
+- **Lataa PPTX** luo selaimessa brändätyn esityksen yläluokittain ja alateemoittain.
+- **Lataa XLSX** tallentaa kaikki tulokset. Jokaisella rivillä on yläluokka, alateema, indikaattori, ryhmä, alue, vuosi, arvo, yksikkö ja tietolähde. Lisäksi tiedostossa ovat yhteenveto, väestö ja tietojen tila.
 - Jokaisen kaavion voi ladata PNG-, JPG-, SVG- ja CSV-muodossa.
+
+## Yläluokat
+
+1. Väestö ja hyvinvoinnin yleiskuva
+2. Painopiste 1: Hyvinvointia ja terveyttä edistävät valinnat
+3. Painopiste 2: Osallisuus, yhteenkuuluvuus ja yhteisöllisyys
+4. Painopiste 3: Arjen turvallisuus ja hyvinvointia tukevat elinympäristöt
+5. Painopiste 4: Turvallinen ja kestävä liikkuminen
+6. HYTE-kerroin: tunnusluvut
+7. HYTE-kerroin: prosessi-indikaattorit
+8. HYTE-kerroin: tulosindikaattorit
 
 ## Tietolähteet
 
-| Lähde | Mitä | Tiedosto |
+| Lähde | Mitä | Skripti → tiedosto |
 |---|---|---|
-| Sotkanet (THL) REST API | HYTE-kerroin, kouluterveyskysely, TEAviisari, rikokset, tapaturmat, Terveytemme | `data/sotkanet.json` |
-| Tilastokeskus 11re (maksuton) | Väestö ikäryhmittäin (0–14, 15–64, 65+) | `data/vaesto.json` |
-| Kaupungin oma Excel | Tiedot, joita ei saa rajapinnasta | `data/hyte_data_kangasala.xlsx` |
+| Sotkanet (THL) REST API | Wordin Sotkanet-indikaattorit, mukaan lukien TEAviisarin toimialapisteet ja HYTE-kerroin | `fetch-sotkanet.mjs` → `data/sotkanet.json` |
+| Tilastokeskus 11re | Väestö ikäryhmittäin (koko väestö, 0–17, 18–64 ja 65+): lukumäärä ja osuus | `fetch-statfin.mjs` → `data/vaesto.json` |
+| Tilastokeskus 12qh | Tieliikenneonnettomuuksissa loukkaantuneet, vakavasti loukkaantuneet ja kuolleet | `fetch-tieliikenne.mjs` → `data/tieliikenne.json` |
+| LIPAS API v2 | Liikuntareittien pituus km (toiminnassa olevat reittimäiset paikat, LineString-geometriat) | `fetch-lipas.mjs` → `data/lipas.json` |
+| Liiteri (SYKE) | Lähivirkistysalueiden saavutettavuus, enintään 300 m, % | `fetch-liiteri.mjs` → `data/liiteri.json` |
+| Kuntaliitto | Hyvinvointi-indikaattori, kunnan kokonaispiste (julkinen Power BI -visualisointi) | `fetch-kuntaliitto.mjs` → `data/kuntaliitto.json` |
+| Pirkanmaan hyvinvointialue | Turvallisuuskysely (PDF): "Elämäni on turvallista" ja "Asuinalueeni on turvallinen" | `fetch-pirha.mjs` → `data/pirha.json` |
+| TEAviisari (THL) | Kuntajohdon osallisuuspisteet | `fetch-teaviisari.mjs` → `data/teaviisari.json` |
+| THL Kouluterveyskyselyn kuutio | Nukkuu arkisin vähintään 8 tuntia | `fetch-thl-ktk.mjs` → `data/thl-ktk.json` |
+| Kaupungin oma Excel | Kaupungin omat tilastot, Nysse ja kaupungin paikkatieto | `data/hyte_data_kangasala.xlsx` (luetaan selaimessa) |
 
 ## Päivitys
 
+Tiedot päivittyvät automaattisesti GitHub Actionsilla (`.github/workflows/update.yml`). Ajo tehdään kerran viikossa, ja sen voi käynnistää myös käsin Actions-välilehdeltä. Käsin päivitys:
+
 ```bash
-npm run update      # hakee Sotkanetin ja Tilastokeskuksen tiedot data/-kansioon
+npm install         # kerran (pdfjs-dist Pirhan PDF:n lukemiseen)
+npm run update      # kaikki lähteet; tai esim. node scripts/update.mjs sotkanet lipas
 git add data && git commit -m "Tietojen päivitys" && git push
 ```
 
-Komento ei tarvitse riippuvuuksia, Node 18+ riittää. Jos jokin lähde ei vastaa, sen vanha tiedosto jää ennalleen.
+Laadunvarmistus toimii näin:
+
+- Uudet vuodet yhdistetään aiempiin, joten aikasarja säilyy. Esimerkiksi LIPAS kertoo vain nykytilan, joten jokainen ajo tallentaa hakuvuoden arvon.
+- Jos lähde ei vastaa, sen vanha tiedosto jää ennalleen, ja virhe kirjataan `data/meta.json`-tiedostoon.
+- `data/quality.json` listaa jokaisen indikaattorin tilan: `ok`, `puuttuu` tai `tarkistettava`.
+- Puuttuvaa tietoa ei korvata arvioilla, muiden alueiden tiedoilla tai muista lähteistä. Sivulla tieto näkyy puuttuvana tai tarkistettavana, ja syy kerrotaan.
 
 **Oma Excel** luetaan selaimessa suoraan repon `data/`-kansiosta. Kun Exceliä päivitetään, riittää commit ja push. Sarakkeiden merkitys:
 
 - `Kunta`
-- `Kategoria` (= osion otsikko)
+- `Kategoria`
 - `Alakategoria` (= indikaattorin nimi)
 - `Vuosi` (x-akseli)
 - `Arvo` (y-akseli)
 
-`Vastuutaho`-saraketta ei näytetä sivulla eikä latauksissa. Excelin voi lukea myös toisesta GitHub-osoitteesta: vaihda `config/indicators.json` → `ownData.url` (esim. `https://raw.githubusercontent.com/<org>/<repo>/main/data/hyte_data_kangasala.xlsx`).
+Indikaattori löytää rivinsä `Alakategoria`-nimen perusteella: configin `variants[].excel` ja Excelin `Alakategoria` vertaillaan kirjainkoosta riippumatta. `Vastuutaho`-saraketta ei näytetä sivulla eikä latauksissa. Excelin voi lukea myös toisesta GitHub-osoitteesta: vaihda `config/indicators.json` → `ownData.url` (esim. `https://raw.githubusercontent.com/<org>/<repo>/main/data/hyte_data_kangasala.xlsx`).
 
 ## Uuden indikaattorin lisääminen
 
-- **Sotkanet:** lisää rivi `config/indicators.json` → `indicators` ja aja `npm run update`. Määritä kentät:
-  - `category`: yläluokan id
-  - `section`: osion otsikko
-  - `better`: `lower` tai `higher`
-  - `variants`: `[{ "label": "8.–9. lk", "id": 1234 }]`
-- **Oma tieto:** lisää rivit Exceliin. Uusi `Kategoria` liitetään yläluokkaan kartassa `excelCategories`.
-- **Uusi tietolähde:** tee `scripts/fetch-<lähde>.mjs` ja lisää se `scripts/update.mjs`-tiedoston `SOURCES`-listaan.
-- **Uusi yläluokka:** lisää se `categories`-listaan (id, otsikko, ikoni ja kuva kansiosta `assets/img/`).
+Kaikki määritykset ovat tiedostossa `config/indicators.json`: `categories[].sections[].indicators[]`.
 
-## Huomioita tiedoista
+- **Sotkanet:** lisää alateemaan rivi `{ "id", "title", "source": "sotkanet", "unit", "better", "sourceText", "variants": [{ "label": "8.–9. lk", "id": 1234 }] }` ja aja `npm run update`.
+- **Oma tieto (Excel):** lisää rivi, jossa on `"source": "excel"` ja `"variants": [{ "label": "", "excel": "<Alakategoria>" }]`, ja lisää Exceliin rivit samalla Alakategoria-nimellä.
+- **Uusi tietolähde:** tee `scripts/fetch-<lähde>.mjs`, joka kirjoittaa muodon `{ indicators: { <avain>: { values: { <alue>: { <vuosi>: arvo } } } } }`. Lisää se sitten `scripts/update.mjs`-tiedoston `SOURCES`-listaan ja `config/indicators.json` → `sources`-karttaan.
+- **Uusi alateema tai yläluokka:** lisää se `categories`- tai `sections`-listaan. Erityisnäkymät valitaan `type`-kentällä: `population`, `tea`, `kpi` tai `process`.
 
-- **Nukkuu arkisin vähintään 8 tuntia** lasketaan Sotkanetin indikaattorista "Nukkuu arkisin alle 8 tuntia" (100 − arvo). Vuosiraportin luvut (64 / 62 %) poikkeavat hieman, koska ne ovat Kouluterveyskyselyn omasta raportoinnista.
-- **TEAviisarin kokonaispisteille** (kaikki sektorit) Sotkanet ei julkaise koko maan arvoa. Vertailuarvo on siksi kaikkien kuntien keskiarvo, ja se on merkitty sivulle.
-- **Aikuisten Terveytemme-indikaattoreista** ei ole Kangasalan kuntatietoa, joten niistä näytetään Pirkanmaan kehitys.
-- **Käyttää nikotiinipusseja nykyisin, %** ei ole Sotkanetissa, joten luvut ovat omassa Excelissä.
+## Tarkistettavat ja puuttuvat tiedot (tilanne 27.11.2026)
+
+- **Nukkuu arkisin vähintään 8 tuntia:** THL:n Kouluterveyskyselyn kuutiossa (vuodet 2013–2021) on vain mittari "Nukkuu arkisin alle 8 tuntia". Arvoa ei johdeta siitä, joten tieto on merkitty tarkistettavaksi.
+- **Kevyen liikenteen väyliä, metriä/asukas:** TEAviisarin rajapinta ei palauta mittarien nimiä, joten tunnistetta ei voitu varmistaa. Tieto on merkitty tarkistettavaksi.
+- **Päivittäin tupakoivien, humalahakuisesti ja liikaa alkoholia käyttävien osuus:** Sotkanetissa ei ole Kangasalan tietoa kaikille ikäryhmille. Puuttuvat ryhmät näkyvät puuttuvina.
+- **Pysäkkietäisyys, lasten kulttuurikasvatuksen tavoittavuus ja kulttuuripalvelujen kävijämäärät:** Excelissä ei vielä ole rivejä näillä Alakategoria-nimillä.
+- **Excel-nimikytkennät, jotka ovat tulkintoja ja kannattaa tarkistaa:**
+  - Joukkoliikenteen käyttäjämäärät → "Joukkoliikenteen matkamäärät"
+  - Harrastamisen malliin osallistuneet → "Harrastamisen mallin kerhoihin osallistuneet lapset ja nuoret"
+  - Kulttuuritapahtumiin osallistujat → "Kulttuuritapahtumien kävijämäärät"
+  - Yhteisöllisyyttä ja osallisuutta edistävät avustukset → "Avustetut yhdistykset (…)"
+- **Kuntaliiton luku** luetaan julkisen Power BI -raportin kyselyrajapinnasta. Se ei ole virallinen avoin rajapinta, joten jos raportin rakenne muuttuu, tieto merkitään tarkistettavaksi.
 
 ## Paikallinen esikatselu
 
 ```bash
-python -m http.server 8000   # → http://localhost:8000
+npm run serve   # → http://localhost:8080
 ```
 
 Century Gothic -fonttia ei julkaista (lisenssi). Sivusto käyttää Century Gothicia, jos se on asennettu käyttäjän koneelle, ja muuten Questrial-fonttia.
