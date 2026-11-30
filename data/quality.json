@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-27T10:03:25.996Z",
+  "generated": "2026-11-30T04:26:05.951Z",
   "items": [
     {
       "category": "vaesto",
@@ -1044,7 +1044,7 @@
       "key": "reitit-km",
       "status": "ok",
       "latestYear": "2026",
-      "note": "Haettu 27.11.2026. Tyyppikoodit: 4401, 4402, 4403, 4404, 4405, 4406, 4407, 4411, 4412, 4421, 4422, 4430, 4440, 4441, 4451, 4452. Pituus laskettu LineString-geometrioista."
+      "note": "Haettu 30.11.2026. Tyyppikoodit: 4401, 4402, 4403, 4404, 4405, 4406, 4407, 4411, 4412, 4421, 4422, 4430, 4440, 4441, 4451, 4452. Pituus laskettu LineString-geometrioista."
     },
     {
       "category": "liikkuminen",
