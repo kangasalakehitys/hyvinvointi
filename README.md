@@ -46,7 +46,7 @@ Vanhat osoitteet `#hyte-tunnusluvut`, `#hyte-prosessi` ja `#hyte-tulos` avaavat 
 
 ## Päivitys
 
-Tiedot päivittyvät automaattisesti GitHub Actionsilla (`.github/workflows/update.yml`). Ajo tehdään kerran viikossa, ja sen voi käynnistää myös käsin Actions-välilehdeltä. Käsin päivitys:
+Rajapintatiedot päivitetään vain pyydettäessä. Ajastettua päivitystä ei ole. Päivityksen voi ajaa omalla koneella tai GitHubissa: Actions → "Päivitä indikaattoritiedot" → Run workflow (`.github/workflows/update.yml`). Päivitys omalla koneella:
 
 ```bash
 npm install         # kerran (pdfjs-dist Pirhan PDF:n lukemiseen)
