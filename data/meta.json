@@ -1,49 +1,54 @@
 {
-  "updated": "2026-11-27T10:03:25.996Z",
+  "updated": "2026-12-01T15:19:43.273Z",
   "sources": {
     "sotkanet": {
       "name": "Sotkanet (THL)",
-      "fetched": "2026-11-27T10:03:35.829Z",
+      "fetched": "2026-12-01T15:19:43.425Z",
       "ok": true
     },
     "vaesto": {
       "name": "Tilastokeskus 11re",
-      "fetched": "2026-11-27T10:03:10.602Z",
+      "fetched": "2026-12-01T15:19:45.599Z",
       "ok": true
     },
     "tieliikenne": {
       "name": "Tilastokeskus 12qh",
-      "fetched": "2026-11-27T10:03:12.056Z",
+      "fetched": "2026-12-01T15:19:47.263Z",
       "ok": true
     },
     "lipas": {
       "name": "LIPAS",
-      "fetched": "2026-11-27T10:03:12.131Z",
+      "fetched": "2026-12-01T15:19:47.363Z",
       "ok": true
     },
     "liiteri": {
       "name": "Liiteri (SYKE)",
-      "fetched": "2026-11-27T10:03:12.701Z",
+      "fetched": "2026-12-01T15:19:48.157Z",
       "ok": true
     },
     "kuntaliitto": {
       "name": "Kuntaliitto, Hyvinvointi-indikaattori",
-      "fetched": "2026-11-27T10:03:13.087Z",
+      "fetched": "2026-12-01T15:20:21.868Z",
       "ok": true
     },
     "pirha": {
       "name": "Pirkanmaan turvallisuuskysely",
-      "fetched": "2026-11-27T10:03:14.905Z",
+      "fetched": "2026-12-01T15:20:25.676Z",
       "ok": true
     },
     "teaviisari": {
       "name": "TEAviisari",
-      "fetched": "2026-11-27T10:03:14.911Z",
+      "fetched": "2026-12-01T15:20:25.684Z",
       "ok": true
     },
     "thl-ktk": {
-      "name": "THL Kouluterveyskyselyn kuutio",
-      "fetched": "2026-11-27T10:03:15.498Z",
+      "name": "THL Kouluterveyskyselyn tulospalvelu",
+      "fetched": "2026-12-01T15:20:28.942Z",
+      "ok": true
+    },
+    "ennuste": {
+      "name": "Tilastokeskus 14wx, väestöennuste",
+      "fetched": "2026-12-01T15:19:45.646Z",
       "ok": true
     }
   }

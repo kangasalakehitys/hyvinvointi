@@ -98,6 +98,16 @@
           s.addImage({ data: chartImg(HY.optPopulation(vaesto, cfg), 740, 416), x: 0.6, y: 1.4, w: 7.4, h: 4.16 });
           s.addImage({ data: chartImg(HY.optAgeStructure(vaesto, cfg), 560, 470), x: 8.2, y: 1.4, w: 4.5, h: 3.8 });
           footer(s, `Lähde: ${vaesto.source}`);
+          const end = HY.populationRows(store, cfg.home).filter(x => x.forecast).at(-1);
+          if (end) {
+            s = contentSlide(`Väestöennuste: Kangasalan väkiluku on ${end.yhteensa.toLocaleString('fi-FI')} vuonna ${end.year}`);
+            s.addImage({ data: chartImg(HY.optForecast(store), 840, 510), x: 0.6, y: 1.4, w: 8.4, h: 5.1 });
+            const share = (o, g) => HY.fmt(o[g.id] / o.yhteensa * 100, null, { minDec: 1 });
+            s.addText([{ text: `Ikäryhmät ${y} → ${end.year}`, options: { bold: true, color: '28336C', breakLine: true } },
+              ...vaesto.groups.map(g => ({ text: `${g.label}: ${r[g.id].toLocaleString('fi-FI')} → ${end[g.id].toLocaleString('fi-FI')}${g.id === 'yhteensa' ? '' : ` (${share(r, g)} % → ${share(end, g)} %)`}`, options: { breakLine: true, paraSpaceBefore: 8 } }))],
+            { x: 9.2, y: 1.5, w: 3.7, h: 4, fontFace: FONT, fontSize: 14, color: '000000', valign: 'top', fit: 'shrink' });
+            footer(s, `Lähde: ${vaesto.source}, ${store.ennuste.source}`);
+          }
         }
         if (sec.type === 'tea') {
           s = contentSlide('TEAviisarin pisteet toimialoittain: Kangasala ja koko maa');
@@ -105,13 +115,18 @@
           footer(s, 'Lähde: THL, TEAviisari (Sotkanet)');
         }
         if (sec.type === 'process') {
-          const yrs = HY.years(Object.assign({}, ...secItems.map(it => ({ [it.id]: it.variants[0].series[cfg.home] || {} })))); const py = yrs.at(-1);
-          s = contentSlide(`Prosessi-indikaattorit, ${sec.title} ${py ?? ''}`);
+          for (const group of [...new Set(secItems.map(i => i.group || sec.title))]) {
+          const gItems = secItems.filter(i => (i.group || sec.title) === group);
+          const yrs = HY.years(Object.assign({}, ...gItems.map(it => ({ [it.id]: it.variants[0].series[cfg.home] || {} })))); 
+          // Sama oletusvuosi kuin sivulla: viimeisin vuosi, jolta vähintään puolet indikaattoreista on julkaistu
+          const py = yrs.slice().reverse().find(yy => gItems.filter(it => it.variants[0].series[cfg.home]?.[yy] != null).length >= gItems.length / 2) ?? yrs.at(-1);
+          s = contentSlide(`Prosessi-indikaattorit, ${group} ${py ?? ''}`);
           const head = [{ text: 'Prosessi-indikaattori', options: { bold: true, color: 'FFFFFF', fill: { color: '28336C' } } },
             ...cfg.municipalities.map(m => ({ text: m, options: { bold: true, color: 'FFFFFF', fill: { color: '28336C' }, align: 'center' } }))];
-          const body = secItems.map(it => [{ text: it.title }, ...cfg.municipalities.map(m => { const v = it.variants[0].series[m]?.[py]; return { text: v == null ? '–' : String(v), options: { align: 'center', bold: m === cfg.home, color: v === 0 ? 'DE232F' : '000000' } }; })]);
+          const body = gItems.map(it => [{ text: it.title }, ...cfg.municipalities.map(m => { const v = it.variants[0].series[m]?.[py]; return { text: v == null ? '–' : String(v), options: { align: 'center', bold: m === cfg.home, color: v === 0 ? 'DE232F' : '000000' } }; })]);
           s.addTable([head, ...body], { x: 0.4, y: 1.3, w: 12.5, colW: [4.9, ...cfg.municipalities.map(() => 7.6 / cfg.municipalities.length)], fontFace: FONT, fontSize: 10, border: { type: 'solid', color: 'E4E4E8', pt: 0.5 }, autoPage: false });
           footer(s, 'Lähde: Sotkanet / THL. Pisteet 0–100.');
+          }
           continue;
         }
         // Indikaattorikohtaiset diat
@@ -126,10 +141,10 @@
           }
           const vi = HY.vItem(it, v);
           const a = HY.analyse(it, v, cfg);
-          const regional = cfg.municipalities.filter(m => v.series[m]).length > 1;
+          const regional = !v.fallback && cfg.municipalities.filter(m => v.series[m]).length > 1;
           const opt = regional ? HY.optRegionBar(vi, v, a.latestYear, cfg) : HY.optTrend(vi, v, cfg);
           s.addImage({ data: chartImg(opt, 680, 470), x: 0.6, y: 1.4, w: 7.4, h: 5.1 });
-          const lines = [{ text: regional ? `Seutuvertailu ${a.latestYear}${v.label ? ', ' + v.label : ''}` : `Kehitys${v.label ? ', ' + v.label : ''}`, options: { bold: true, color: '28336C', breakLine: true } }];
+          const lines = [{ text: regional ? `Seutuvertailu ${a.latestYear}${v.label ? ', ' + v.label : ''}` : `${v.fallback ? HY.genitive(v.focus) + ' tieto' : 'Kehitys'}${v.label ? ', ' + v.label : ''}`, options: { bold: true, color: '28336C', breakLine: true } }];
           for (const vv of it.variants) {
             const aa = HY.analyse(it, vv, cfg);
             const mark = aa.status === 'good' ? '▲ ' : aa.status === 'bad' ? '▼ ' : aa.status === 'none' ? '– ' : '● ';

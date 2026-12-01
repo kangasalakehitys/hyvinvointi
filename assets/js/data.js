@@ -1,8 +1,9 @@
 /* Datakerros: lukee config/indicators.json:n, lähteiden datatiedostot (config.sources) ja oman Excelin.
    Kaikki lähteet muunnetaan samaan muotoon:
    item = { id, category, section, sectionId, title, source, sourceName, better, unit,
-            variants:[{ label, key, unit, better, decimals, series:{ alue:{ vuosi: arvo } }, status, note }] }
-   status: ok | puuttuu | tarkistettava. Puuttuvaa arvoa ei korvata muilla alueilla tai arvioilla. */
+            variants:[{ label, key, unit, better, decimals, series:{ alue:{ vuosi: arvo } }, focus, fallback, status, note }] }
+   status: ok | puuttuu | tarkistettava. Sarjat rajataan vuodesta config.startYear alkaen.
+   focus = alue, jonka tieto näytetään: kotikunta tai, jos sen tietoa ei ole, config.fallbackRegion (fallback: true). */
 window.HY = window.HY || {};
 (function (HY) {
   const fetchJson = async (url) => {
@@ -23,6 +24,15 @@ window.HY = window.HY || {};
       .map(r => ({ kunta: String(r.Kunta || '').trim(), kategoria: String(r.Kategoria || '').trim(), alakategoria: String(r.Alakategoria).trim(), vuosi: Number(r.Vuosi), arvo: Number(r.Arvo) }))
       .filter(r => Number.isFinite(r.arvo) && Number.isFinite(r.vuosi));
   }
+
+  const limitYears = (series, from) => {
+    const out = {};
+    for (const [region, ys] of Object.entries(series)) {
+      const kept = Object.entries(ys).filter(([y, v]) => +y >= from && v != null);
+      if (kept.length) out[region] = Object.fromEntries(kept);
+    }
+    return out;
+  };
 
   // Lähdetyypit: (indikaattori, variantti, ympäristö) → { series, status, note, decimals, updated }
   const READERS = {
@@ -52,10 +62,15 @@ window.HY = window.HY || {};
       const variants = ind.variants.map(v => {
         const r = read(ind, v, env);
         updated = r.updated || updated;
-        const hasHome = !!r.series[cfg.home] && Object.keys(r.series[cfg.home]).length > 0;
-        const status = r.status === 'tarkistettava' ? 'tarkistettava' : (hasHome ? 'ok' : 'puuttuu');
-        const note = status === 'ok' ? (r.note || '') : (r.note || `${cfg.home}-tietoa ei ole saatavilla lähteestä.`);
-        return { label: v.label || '', key: v.id ?? v.excel, unit: v.unit ?? ind.unit ?? '', better: v.better !== undefined ? v.better : (ind.better ?? null), decimals: r.decimals ?? null, series: r.series, status, note };
+        const series = limitYears(r.series, cfg.startYear);
+        const fallback = !series[cfg.home] && !!series[cfg.fallbackRegion];
+        const focus = fallback ? cfg.fallbackRegion : cfg.home;
+        const status = r.status === 'tarkistettava' ? 'tarkistettava' : (series[focus] ? 'ok' : 'puuttuu');
+        const older = Object.keys(r.series[cfg.home] || {}).sort().at(-1);
+        const note = status === 'ok' ? (fallback ? '' : r.note || '')
+          : older && status === 'puuttuu' ? `Vuodesta ${cfg.startYear} alkavaa tietoa ei ole julkaistu (uusin ${older}).`
+          : (r.note || `${cfg.home}-tietoa ei ole saatavilla lähteestä.`);
+        return { label: v.label || '', key: v.id ?? v.excel, unit: v.unit ?? ind.unit ?? '', better: v.better !== undefined ? v.better : (ind.better ?? null), decimals: r.decimals ?? null, series, focus, fallback, status, note };
       });
       items.push({
         ...ind, id: `${cat.id}--${ind.id}`, category: cat.id, section: sec.title, sectionId: HY.slug(sec.title), sectionType: sec.type || null,
@@ -69,8 +84,8 @@ window.HY = window.HY || {};
   HY.load = async function () {
     const cfg = await fetchJson('config/indicators.json');
     const files = Object.entries(cfg.sources).filter(([, s]) => s.file);
-    const [vaesto, meta, ...datas] = await Promise.all([
-      fetchJson('data/vaesto.json'), fetchJson('data/meta.json').catch(() => ({})),
+    const [vaesto, ennuste, meta, ...datas] = await Promise.all([
+      fetchJson('data/vaesto.json'), fetchJson('data/ennuste.json').catch(e => { console.error(e); return null; }), fetchJson('data/meta.json').catch(() => ({})),
       ...files.map(([, s]) => fetchJson(s.file).catch(e => { console.error(e); return null; }))
     ]);
     const data = Object.fromEntries(files.map(([k], i) => [k, datas[i]]));
@@ -80,7 +95,7 @@ window.HY = window.HY || {};
     const items = buildItems(cfg, env);
     // Excel-rivit, joita mikään indikaattori ei käytä (ei Word-luokittelussa)
     const unused = [...new Set(ownRows.filter(r => !env.usedExcel.has(norm(r.alakategoria))).map(r => r.alakategoria))];
-    HY.store = { cfg, data, vaesto, meta, items, ownRows, ownError, unusedExcel: unused };
+    HY.store = { cfg, data, vaesto, ennuste, meta, items, ownRows, ownError, unusedExcel: unused };
     return HY.store;
   };
 
@@ -89,6 +104,11 @@ window.HY = window.HY || {};
     const s = new Set();
     for (const r of Object.values(series || {})) Object.keys(r).forEach(y => s.add(+y));
     return [...s].sort((a, b) => a - b);
+  };
+  // Väestö: toteutuneet vuodet startYear → ja niitä seuraavat ennustevuodet. rows: [{ year, forecast, yhteensa, '0-17', … }]
+  HY.populationRows = ({ vaesto, ennuste, cfg }, region) => {
+    const pick = (src, forecast, ok) => Object.entries(src?.values?.[region] || {}).filter(([y]) => ok(+y)).map(([y, r]) => ({ year: +y, forecast, ...r }));
+    return [...pick(vaesto, false, y => y >= cfg.startYear), ...pick(ennuste, true, y => y > +vaesto.latestYear)].sort((a, b) => a.year - b.year);
   };
   HY.regionsOf = (cfg) => [...cfg.municipalities, ...cfg.references];
   // Variantin muotoilutiedot (yksikkö, arvotus, desimaalit) yhdistettynä indikaattoriin

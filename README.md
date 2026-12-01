@@ -2,7 +2,7 @@
 
 Staattinen verkkosivusto (GitHub Pages), joka näyttää Kangasalan hyvinvoinnin ja terveyden edistämisen indikaattorit ja vertaa niitä soveltuvin osin Tampereen kaupunkiseudun kuntiin (Lempäälä, Nokia, Orivesi, Pirkkala, Tampere, Vesilahti, Ylöjärvi) sekä koko maahan.
 
-Indikaattorit, niiden ryhmittely ja tietolähteet noudattavat tiedostoa `HYTE_indikaattorit_alateemoittain_suomi.docx` (palvelukuvaus: `prompti.md`).
+Indikaattorit, niiden ryhmittely ja tietolähteet noudattavat tiedostoa `HYTE_indikaattorit_alateemoittain_suomi-new.docx` (palvelukuvaus: `prompti.md`).
 
 - `index.html` on etusivu. Siinä ovat saateteksti, väestön tunnusluvut, yläluokat ja tietojen tila.
 - `indikaattorit.html#<yläluokka>` näyttää yläluokan kaikki alateemat samalla sivulla. Jokaisella alateemalla on oma tulostaulukko ja indikaattorikortit. Yläluokkavalikko pysyy näkyvissä.
@@ -17,9 +17,16 @@ Indikaattorit, niiden ryhmittely ja tietolähteet noudattavat tiedostoa `HYTE_in
 3. Painopiste 2: Osallisuus, yhteenkuuluvuus ja yhteisöllisyys
 4. Painopiste 3: Arjen turvallisuus ja hyvinvointia tukevat elinympäristöt
 5. Painopiste 4: Turvallinen ja kestävä liikkuminen
-6. HYTE-kerroin: tunnusluvut
-7. HYTE-kerroin: prosessi-indikaattorit
-8. HYTE-kerroin: tulosindikaattorit
+6. HYTE-kerroin (alateemat: HYTE-kerroin tunnusluvut, Prosessi-indikaattorit, Tulosindikaattorit)
+
+Vanhat osoitteet `#hyte-tunnusluvut`, `#hyte-prosessi` ja `#hyte-tulos` avaavat HYTE-kerroin-sivun (configin `aliases`).
+
+## Näyttämisen säännöt
+
+- Aikasarjat näytetään vuodesta 2023 alkaen (`config/indicators.json` → `startYear`). Poikkeus on Kangasalan väkiluku, joka näytetään vuodesta 1972. Datatiedostoissa vanhemmat vuodet säilyvät.
+- Jos Kangasalan tietoa ei ole vuodesta 2023 alkaen, näytetään Pirkanmaan tieto (`fallbackRegion`) ja se merkitään kortille. Pirkanmaan tieto ei ole mukana Kangasalan muutoslaskureissa.
+- Jos Pirkanmaankaan tietoa ei ole, indikaattori näkyy puuttuvana.
+- Seutuvertailun sijoitus kirjoitetaan yhteenvetoon vain, kun Kangasala on sijoilla 1–4 (`assets/js/analysis.js` → `WORST_RANK_SHOWN`).
 
 ## Tietolähteet
 
@@ -27,13 +34,14 @@ Indikaattorit, niiden ryhmittely ja tietolähteet noudattavat tiedostoa `HYTE_in
 |---|---|---|
 | Sotkanet (THL) REST API | Wordin Sotkanet-indikaattorit, mukaan lukien TEAviisarin toimialapisteet ja HYTE-kerroin | `fetch-sotkanet.mjs` → `data/sotkanet.json` |
 | Tilastokeskus 11re | Väestö ikäryhmittäin (koko väestö, 0–17, 18–64 ja 65+): lukumäärä ja osuus | `fetch-statfin.mjs` → `data/vaesto.json` |
+| Tilastokeskus 14wx | Väestöennuste 2024 ikäryhmittäin (koko väestö, 0–17, 18–64 ja 65+) vuoteen 2045 | `fetch-ennuste.mjs` → `data/ennuste.json` |
 | Tilastokeskus 12qh | Tieliikenneonnettomuuksissa loukkaantuneet, vakavasti loukkaantuneet ja kuolleet | `fetch-tieliikenne.mjs` → `data/tieliikenne.json` |
 | LIPAS API v2 | Liikuntareittien pituus km (toiminnassa olevat reittimäiset paikat, LineString-geometriat) | `fetch-lipas.mjs` → `data/lipas.json` |
 | Liiteri (SYKE) | Lähivirkistysalueiden saavutettavuus, enintään 300 m, % | `fetch-liiteri.mjs` → `data/liiteri.json` |
 | Kuntaliitto | Hyvinvointi-indikaattori, kunnan kokonaispiste (julkinen Power BI -visualisointi) | `fetch-kuntaliitto.mjs` → `data/kuntaliitto.json` |
 | Pirkanmaan hyvinvointialue | Turvallisuuskysely (PDF): "Elämäni on turvallista" ja "Asuinalueeni on turvallinen" | `fetch-pirha.mjs` → `data/pirha.json` |
-| TEAviisari (THL) | Kuntajohdon osallisuuspisteet | `fetch-teaviisari.mjs` → `data/teaviisari.json` |
-| THL Kouluterveyskyselyn kuutio | Nukkuu arkisin vähintään 8 tuntia | `fetch-thl-ktk.mjs` → `data/thl-ktk.json` |
+| TEAviisari (THL) | Kuntajohdon osallisuuspisteet; kevyen liikenteen väylät, metriä/asukas ja pisteet | `fetch-teaviisari.mjs` → `data/teaviisari.json` |
+| THL Kouluterveyskyselyn tulospalvelu (Tableau, CSV-vienti) | Nukkuu arkisin vähintään 8 tuntia (summaindikaattori) | `fetch-thl-ktk.mjs` → `data/thl-ktk.json` |
 | Kaupungin oma Excel | Kaupungin omat tilastot, Nysse ja kaupungin paikkatieto | `data/hyte_data_kangasala.xlsx` (luetaan selaimessa) |
 
 ## Päivitys
@@ -50,8 +58,8 @@ Laadunvarmistus toimii näin:
 
 - Uudet vuodet yhdistetään aiempiin, joten aikasarja säilyy. Esimerkiksi LIPAS kertoo vain nykytilan, joten jokainen ajo tallentaa hakuvuoden arvon.
 - Jos lähde ei vastaa, sen vanha tiedosto jää ennalleen, ja virhe kirjataan `data/meta.json`-tiedostoon.
-- `data/quality.json` listaa jokaisen indikaattorin tilan: `ok`, `puuttuu` tai `tarkistettava`.
-- Puuttuvaa tietoa ei korvata arvioilla, muiden alueiden tiedoilla tai muista lähteistä. Sivulla tieto näkyy puuttuvana tai tarkistettavana, ja syy kerrotaan.
+- `data/quality.json` listaa jokaisen indikaattorin tilan: `ok`, `korvattu` (Pirkanmaan tieto), `puuttuu` tai `tarkistettava`.
+- Puuttuvaa tietoa ei korvata arvioilla. Ainoa korvaava tieto on saman indikaattorin Pirkanmaan arvo samasta lähteestä.
 
 **Oma Excel** luetaan selaimessa suoraan repon `data/`-kansiosta. Kun Exceliä päivitetään, riittää commit ja push. Sarakkeiden merkitys:
 
@@ -72,16 +80,15 @@ Kaikki määritykset ovat tiedostossa `config/indicators.json`: `categories[].se
 - **Uusi tietolähde:** tee `scripts/fetch-<lähde>.mjs`, joka kirjoittaa muodon `{ indicators: { <avain>: { values: { <alue>: { <vuosi>: arvo } } } } }`. Lisää se sitten `scripts/update.mjs`-tiedoston `SOURCES`-listaan ja `config/indicators.json` → `sources`-karttaan.
 - **Uusi alateema tai yläluokka:** lisää se `categories`- tai `sections`-listaan. Erityisnäkymät valitaan `type`-kentällä: `population`, `tea`, `kpi` tai `process`.
 
-## Tarkistettavat ja puuttuvat tiedot (tilanne 27.11.2026)
+## Tarkistettavat ja puuttuvat tiedot (tilanne 1.12.2026)
 
-- **Nukkuu arkisin vähintään 8 tuntia:** THL:n Kouluterveyskyselyn kuutiossa (vuodet 2013–2021) on vain mittari "Nukkuu arkisin alle 8 tuntia". Arvoa ei johdeta siitä, joten tieto on merkitty tarkistettavaksi.
-- **Kevyen liikenteen väyliä, metriä/asukas:** TEAviisarin rajapinta ei palauta mittarien nimiä, joten tunnistetta ei voitu varmistaa. Tieto on merkitty tarkistettavaksi.
-- **Päivittäin tupakoivien, humalahakuisesti ja liikaa alkoholia käyttävien osuus:** Sotkanetissa ei ole Kangasalan tietoa kaikille ikäryhmille. Puuttuvat ryhmät näkyvät puuttuvina.
-- **Pysäkkietäisyys, lasten kulttuurikasvatuksen tavoittavuus ja kulttuuripalvelujen kävijämäärät:** Excelissä ei vielä ole rivejä näillä Alakategoria-nimillä.
+- **Tupakointi, humalahakuinen juominen ja alkoholin liikakäyttö (20–64 v ja 65+):** Sotkanetissa ei ole Kangasalan tietoa vuodesta 2023 alkaen, joten näytetään Pirkanmaan tieto.
+- **Lähivirkistysalueiden saavutettavuus (Liiteri):** uusin tieto on vuodelta 2018, joten indikaattori näkyy puuttuvana.
+- **Pysäkkietäisyys (enintään 1 km):** Excelissä ei vielä ole rivejä tällä Alakategoria-nimellä.
+- **Kevyen liikenteen väylät:** koko maalle TEAviisari julkaisee vain pisteet, ei metrejä asukasta kohti.
 - **Excel-nimikytkennät, jotka ovat tulkintoja ja kannattaa tarkistaa:**
   - Joukkoliikenteen käyttäjämäärät → "Joukkoliikenteen matkamäärät"
-  - Harrastamisen malliin osallistuneet → "Harrastamisen mallin kerhoihin osallistuneet lapset ja nuoret"
-  - Kulttuuritapahtumiin osallistujat → "Kulttuuritapahtumien kävijämäärät"
+  - Harrastamisen malliin osallistuneita lapsia/nuoria → "Harrastamisen mallin kerhoihin osallistuneet lapset ja nuoret"
   - Yhteisöllisyyttä ja osallisuutta edistävät avustukset → "Avustetut yhdistykset (…)"
 - **Kuntaliiton luku** luetaan julkisen Power BI -raportin kyselyrajapinnasta. Se ei ole virallinen avoin rajapinta, joten jos raportin rakenne muuttuu, tieto merkitään tarkistettavaksi.
 

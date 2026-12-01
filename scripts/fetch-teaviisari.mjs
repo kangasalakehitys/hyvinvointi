@@ -1,21 +1,26 @@
 // THL TEAviisari, julkinen Tulokset-palvelu → data/teaviisari.json
-// Rajapinta: https://teaviisari.fi/teaviisari/fi/api/<näkymä>?row=measure/R_TULOS&row=hpcb/<koodi>;&row=area/<alue>;&column=time/<vuodet>
-// Configin variantin id on muotoa "<näkymä>:<koodi>", esim. "KES:KESOsa" (Kuntajohto, Osallisuus-ulottuvuus).
-// Tunnisteet, joita ei ole varmistettu rajapinnasta (UNVERIFIED), merkitään tarkistettaviksi eikä niitä haeta.
+// Rajapinta: https://teaviisari.fi/teaviisari/fi/api/<näkymä>?row=measure/<mittari>&row=hpcb/<koodi>;&row=area/<alue>;&column=time/<vuodet>
+// Configin variantin id on muotoa "<näkymä>:<koodi>" (pisteet, R_TULOS) tai "<näkymä>:<koodi>:R_SELITENUMERO"
+// (vastausarvo). R_SELITENUMERO on koodi, jonka selite luetaan tulossivun labels-kartasta, esim. r_3404024 = "2,4 m/asukas".
+// Tunnisteet on varmistettu tulossivulta (currentViewDimension): LIIVoiD = Kevyen liikenteen väyliä, LIIVoiD003 = metriä/asukas.
 import { fileURLToPath } from 'node:url';
 import { readConfig, keysFor, writeMerged } from './lib.mjs';
 
-const API = 'https://teaviisari.fi/teaviisari/fi/api';
+const BASE = 'https://teaviisari.fi/teaviisari/fi';
 const KNOWN = {
-  'KES:KESOsa': 'Kuntajohdon TEAviisari, Osallisuus-ulottuvuuden pistemäärä'
-};
-const UNVERIFIED = {
-  'LII:kevyen-liikenteen-vaylat': 'TEAviisarin rajapinta ei palauta mittarien nimiä, joten tiedon "Kevyen liikenteen väyliä, metriä/asukas" tunnistetta ei voitu varmistaa. Hakuohjeen mukainen Excel-vienti vaatii selaimen istunnon.'
+  'KES:KESOsa': { title: 'Kuntajohdon TEAviisari, Osallisuus-ulottuvuuden pistemäärä' },
+  'LII:LIIVoiD003': { title: 'Kevyen liikenteen väyliä, metriä/asukas: pisteet' },
+  'LII:LIIVoiD003:R_SELITENUMERO': { title: 'Kevyen liikenteen väyliä, metriä/asukas', unit: 'm/asukas', decimals: 1, page: 'LIIVoiD', label: /^(\d+(?:,\d+)?) m\/asukas$/ }
 };
 
-async function tea(view, code, area, years) {
-  const url = `${API}/${view}?row=measure%2FR_TULOS&row=hpcb%2F${code}%3B&row=area%2F${area}%3B&column=time%2F${years.join(';')}`;
-  const txt = await (await fetch(url, { headers: { 'Accept-Language': 'fi' } })).text();
+const getText = async (url) => {
+  const res = await fetch(url, { headers: { 'Accept-Language': 'fi', 'User-Agent': 'Mozilla/5.0' } });
+  if (!res.ok) throw new Error(`TEAviisari HTTP ${res.status} ${url}`);
+  return res.text();
+};
+
+async function tea(view, code, area, years, measure) {
+  const txt = await getText(`${BASE}/api/${view}?row=measure%2F${measure}&row=hpcb%2F${code}%3B&row=area%2F${area}%3B&column=time%2F${years.join(';')}`);
   const m = txt.match(/fromJsonStat\(([\s\S]*)\);?\s*$/);
   if (!m) return {};
   const ds = JSON.parse(m[1]).dataset;
@@ -30,21 +35,34 @@ async function tea(view, code, area, years) {
   return out;
 }
 
+// Vastausarvojen selitteet tulossivulta: { r_3404024: '2,4 m/asukas', … }
+async function answerLabels(page, homeCode) {
+  const html = await getText(`${BASE}/tulokset?view=${page}&r=KUNTA${homeCode}`);
+  return Object.fromEntries([...html.matchAll(/labels\['(r_[^']+)'\]\s*=\s*'([^']*)'/g)].map(m => [m[1], m[2]]));
+}
+
 export async function fetchTeaviisari() {
   const config = await readConfig();
-  const result = { source: 'THL, TEAviisari', url: 'https://teaviisari.fi/teaviisari/fi/tulokset', fetched: new Date().toISOString(), indicators: {} };
+  const result = { source: 'THL, TEAviisari', url: `${BASE}/tulokset`, fetched: new Date().toISOString(), indicators: {} };
   const thisYear = new Date().getFullYear();
   const years = Array.from({ length: thisYear - 2009 }, (_, k) => thisYear - k);
+  const areas = { ...Object.fromEntries(Object.entries(config.municipalityCodes).map(([n, c]) => [n, 'KUNTA' + c])), 'Koko maa': 'KOKOMAA' };
   for (const key of keysFor(config, 'teaviisari')) {
-    if (UNVERIFIED[key] || !KNOWN[key]) {
-      result.indicators[key] = { title: key, values: {}, status: 'tarkistettava', note: UNVERIFIED[key] || `Tunnistetta ${key} ei ole varmistettu TEAviisarin rajapinnasta.` };
+    const known = KNOWN[key];
+    if (!known) {
+      result.indicators[key] = { title: key, values: {}, status: 'tarkistettava', note: `Tunnistetta ${key} ei ole varmistettu TEAviisarin rajapinnasta.` };
       continue;
     }
-    const [view, code] = key.split(':');
-    const entry = { title: KNOWN[key], unit: 'pistettä', values: {} };
-    const areas = { ...Object.fromEntries(Object.entries(config.municipalityCodes).map(([n, c]) => [n, 'KUNTA' + c])), 'Koko maa': 'KOKOMAA' };
+    const [view, code, measure = 'R_TULOS'] = key.split(':');
+    const entry = { title: known.title, unit: known.unit || 'pistettä', decimals: known.decimals ?? null, values: {} };
+    const labels = known.label ? await answerLabels(known.page, config.municipalityCodes[config.home]) : null;
     for (const [name, area] of Object.entries(areas)) {
-      const v = await tea(view, code, area, years);
+      if (known.label && area === 'KOKOMAA') continue; // koko maalle ei ole vastausarvoa
+      let v = await tea(view, code, area, years, measure);
+      if (known.label) {
+        v = Object.fromEntries(Object.entries(v).map(([y, n]) => [y, labels['r_' + n]?.match(known.label)?.[1]])
+          .filter(([, t]) => t).map(([y, t]) => [y, Number(t.replace(',', '.'))]));
+      }
       if (Object.keys(v).length) entry.values[name] = v;
     }
     if (!entry.values[config.home]) { entry.status = 'puuttuu'; entry.note = `TEAviisarista ei saatu ${config.home}-arvoja.`; }

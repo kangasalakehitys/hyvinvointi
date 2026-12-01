@@ -44,11 +44,13 @@
 
   // Kehitys: Kangasala pylväinä + viivat vertailualueille (Pirkanmaa, koko maa), sama y-akseli
   HY.optTrend = function (item, variant, cfg, opts = {}) {
-    const focus = cfg.home;
-    const ys = HY.years(variant.series);
+    const focus = variant.focus || cfg.home;
+    const ys = HY.years(variant.fallback ? { [focus]: variant.series[focus] } : variant.series);
     const o = base();
     const refs = cfg.references.filter(r => r !== focus && variant.series[r]);
     const showRefs = !opts.noRefs && refs.length;
+    // Muutaman vuoden sarjassa viiva ei erotu, joten vertailualueet näytetään pylväinä
+    const refType = ys.length < 3 ? 'bar' : 'line';
     o.grid = { left: 8, right: 16, top: showRefs ? 40 : 14, bottom: ys.length > 12 ? 46 : 8, containLabel: true };
     o.legend = showRefs ? { top: 0, left: 0, textStyle: { ...AXIS, fontSize: 12 }, itemWidth: 14, itemHeight: 10 } : undefined;
     o.xAxis = { type: 'category', data: ys.map(String), axisLabel: { ...AXIS, fontSize: 12 }, axisTick: { alignWithLabel: true }, axisLine: { lineStyle: { color: '#bdbdc6' } } };
@@ -56,14 +58,15 @@
     o.tooltip = { ...o.tooltip, trigger: 'axis', valueFormatter: v => HY.fmt(v, item) };
     o.series = [{
       name: focus, type: 'bar', barMaxWidth: 34,
-      itemStyle: { color: C.red, borderRadius: [4, 4, 0, 0] },
+      itemStyle: { color: variant.fallback ? (REF_COLOR[focus] || C.red) : C.red, borderRadius: [4, 4, 0, 0] }, // punainen vain kotikunnalle
       data: ys.map(y => variant.series[focus]?.[y] ?? null),
       label: { show: ys.length <= 8, position: 'top', fontFamily: FONT, fontSize: 12, color: '#1d1d1f', formatter: p => HY.fmt(p.value, item, { noUnit: true }) }
     }];
     if (showRefs) for (const r of refs) {
       o.series.push({
-        name: r, type: 'line', smooth: 0.5, connectNulls: true, symbol: 'circle', symbolSize: 8,
-        lineStyle: { width: 2.5, color: REF_COLOR[r] }, itemStyle: { color: REF_COLOR[r], borderColor: '#ffffff', borderWidth: 2, borderType: 'solid' },
+        name: r, type: refType, barMaxWidth: 34, smooth: 0.5, connectNulls: true, symbol: 'circle', symbolSize: 8,
+        lineStyle: { width: 2.5, color: REF_COLOR[r] }, itemStyle: refType === 'bar' ? { color: REF_COLOR[r], opacity: 0.85, borderRadius: [4, 4, 0, 0] } : { color: REF_COLOR[r], borderColor: '#ffffff', borderWidth: 2, borderType: 'solid' },
+        label: { show: refType === 'bar', position: 'top', fontFamily: FONT, fontSize: 12, color: '#1d1d1f', formatter: p => HY.fmt(p.value, item, { noUnit: true }) },
         data: ys.map(y => variant.series[r]?.[y] ?? null)
       });
     }
@@ -146,6 +149,32 @@
     o.xAxis = { type: 'category', data: ys, axisLabel: { ...AXIS, fontSize: 12 } };
     o.yAxis = { type: 'value', axisLabel: { ...AXIS, fontSize: 12, formatter: v => v.toLocaleString('fi-FI') }, splitLine: GRID_LINE };
     o.series = [{ type: 'bar', name: 'Väkiluku', barMaxWidth: 30, itemStyle: { color: C.red, borderRadius: [4, 4, 0, 0] }, data: ys.map(y => s[y].yhteensa) }];
+    return o;
+  };
+
+  // Väestöennuste: ikäryhmät pinottuna, toteutuneet vuodet täysinä ja ennustevuodet vaaleampina
+  HY.optForecast = function (store) {
+    const { cfg, vaesto } = store;
+    const rows = HY.populationRows(store, cfg.home);
+    const groups = vaesto.groups.filter(g => g.id !== 'yhteensa');
+    const colors = [C.yellow, C.navy, C.red];
+    const o = base();
+    o.grid = { left: 8, right: 16, top: window.innerWidth < 760 ? 84 : 40, bottom: 8, containLabel: true }; // selite rivittyy kapealla näytöllä
+    o.legend = { top: 0, left: 0, textStyle: { ...AXIS, fontSize: 12 } };
+    o.tooltip = { ...o.tooltip, trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: ps => {
+      const r = rows[ps[0].dataIndex];
+      return `<b>${r.year}${r.forecast ? ' (ennuste)' : ''}</b><br>Yhteensä: <b>${HY.fmt(r.yhteensa)}</b>` +
+        groups.map((g, i) => `<br><span style="color:${colors[i]}">■</span> ${HY.esc(g.label)}: <b>${HY.fmt(r[g.id])}</b> (${HY.fmt(r[g.id] / r.yhteensa * 100, null, { minDec: 1 })} %)`).join('');
+    } };
+    o.xAxis = { type: 'category', data: rows.map(r => String(r.year)), axisLabel: { ...AXIS, fontSize: 12 }, axisTick: { alignWithLabel: true }, axisLine: { lineStyle: { color: '#bdbdc6' } } };
+    o.yAxis = { type: 'value', axisLabel: { ...AXIS, fontSize: 12, formatter: v => v.toLocaleString('fi-FI') }, splitLine: GRID_LINE };
+    o.series = groups.map((g, i) => ({
+      name: g.label, type: 'bar', stack: 'a', barMaxWidth: 34, itemStyle: { color: colors[i], borderColor: '#fff', borderWidth: 1 },
+      data: rows.map(r => ({ value: r[g.id], itemStyle: { color: colors[i], opacity: r.forecast ? 0.6 : 1 } }))
+    }));
+    // Selite ennustevuosien vaaleammalle sävylle
+    const firstFc = rows.find(r => r.forecast);
+    if (firstFc) o.series.push({ name: `Vaalea sävy: ennuste ${firstFc.year}–${rows.at(-1).year}`, type: 'bar', stack: 'a', silent: true, itemStyle: { color: '#c9c9d2' }, data: [] });
     return o;
   };
 

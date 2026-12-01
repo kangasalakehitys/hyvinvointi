@@ -14,6 +14,7 @@
   const pct = (a, b) => HY.fmt(a / b * 100, null, { minDec: 1 });
   const nfmt = (v) => v.toLocaleString('fi-FI');
   const dlButtons = (id) => `<span class="dl" role="group" aria-label="Lataa kaavio">${['png', 'jpg', 'svg', 'csv'].map(t => `<button data-dl="${id}" data-type="${t}" title="Lataa ${t.toUpperCase()}">${t.toUpperCase()}</button>`).join('')}</span>`;
+  const fallbackBadge = (v) => v.fallback ? ` <span class="badge region">${HY.genitive(v.focus)} tieto</span>` : '';
   const statusBadge = (st) => st === 'ok' ? '' : `<span class="badge ${st === 'tarkistettava' ? 'check' : 'missing'}">${HY.statusText[st]}</span>`;
 
   function renderChrome(store, current) {
@@ -37,7 +38,7 @@
     toggle.addEventListener('click', () => { const open = nav.classList.toggle('open'); toggle.setAttribute('aria-expanded', open); toggle.textContent = open ? 'Sulje ✕' : 'Yläluokat ▾'; });
     nav.querySelectorAll('ul a').forEach(a => a.addEventListener('click', () => nav.classList.remove('open')));
     const m = store.meta?.updated ? new Date(store.meta.updated).toLocaleDateString('fi-FI') : '–';
-    const srcNames = [...Object.values(cfg.sources).filter(s => s.file).map(s => s.name), 'Tilastokeskus (11re)', cfg.sources.excel.name];
+    const srcNames = [...Object.values(cfg.sources).filter(s => s.file).map(s => s.name), 'Tilastokeskus (11re, 14wx)', cfg.sources.excel.name];
     $('#site-footer').innerHTML = `<div class="wrap">
       <img src="assets/brand/Kangasala_logo_slogan_RGB_white.svg" alt="Kangasala – Oksalla ylimmällä">
       <div>Lähteet: ${srcNames.map(esc).join(' · ')}. Rajapintatiedot päivitetty ${m}.<br>
@@ -98,9 +99,50 @@
         <article class="card span-all"><h3>Väestö seudun kunnissa ${y}</h3>${populationTable(store)}
           <div class="card-foot"><span class="src">Lähde: ${esc(vaesto.source)}. Taulukon voi järjestää sarakeotsikkoa napsauttamalla.</span></div></article>
       </div>`);
-    const csvAge = () => ['Alue;Vuosi;' + vaesto.groups.map(g => g.label).join(';'), ...[...cfg.municipalities, 'Koko maa'].flatMap(n => Object.entries(vaesto.values[n]).map(([yy, v]) => [n, yy, ...vaesto.groups.map(g => v[g.id])].join(';')))].join('\n');
+    const csvAge = () => ['Alue;Vuosi;' + vaesto.groups.map(g => g.label).join(';'), ...[...cfg.municipalities, 'Koko maa'].flatMap(n => Object.entries(vaesto.values[n]).filter(([yy]) => +yy >= cfg.startYear).map(([yy, v]) => [n, yy, ...vaesto.groups.map(g => v[g.id])].join(';')))].join('\n');
+    const csvPop = () => ['Alue;Vuosi;Koko väestö', ...Object.entries(vaesto.values[cfg.home]).map(([yy, v]) => [cfg.home, yy, v.yhteensa].join(';'))].join('\n');
     HY.mountChart($('#chart-ikarakenne'), HY.optAgeStructure(vaesto, cfg), { title: `Ikärakenne seudun kunnissa ${y}`, filename: 'ikarakenne', csv: csvAge });
-    HY.mountChart($('#chart-vakiluku'), HY.optPopulation(vaesto, cfg), { title: `Kangasalan väkiluku`, filename: 'vakiluku', csv: csvAge });
+    HY.mountChart($('#chart-vakiluku'), HY.optPopulation(vaesto, cfg), { title: `Kangasalan väkiluku`, filename: 'vakiluku', csv: csvPop });
+    if (store.ennuste) renderForecast(store, host);
+  }
+
+  // ---------- Väestöennuste (14wx) ----------
+  function renderForecast(store, host) {
+    const { vaesto, ennuste, cfg } = store;
+    const rows = HY.populationRows(store, cfg.home);
+    const now = rows.filter(r => !r.forecast).at(-1), end = rows.filter(r => r.forecast).at(-1);
+    if (!now || !end) return;
+    const groups = vaesto.groups;
+    const colors = ['var(--red)', 'var(--yellow)', 'var(--navy)', 'var(--cyan)'];
+    const signed = (d) => (d > 0 ? '+' : d < 0 ? '−' : '±') + nfmt(Math.abs(d));
+    const kpis = groups.map((g, i) => {
+      const d = end[g.id] - now[g.id];
+      return `<div class="kpi" style="--c:${colors[i]}"><div class="label">${esc(g.label)}, ennuste ${end.year}</div><div class="value">${nfmt(end[g.id])}</div>
+        <div class="sub">${g.id === 'yhteensa' ? 'asukasta' : pct(end[g.id], end.yhteensa) + ' % väestöstä'} · <span class="${d >= 0 ? 'up' : 'down'}">${signed(d)}</span> vs. ${now.year}</div></div>`;
+    }).join('');
+    const marks = [2030, 2035, 2040, end.year].filter((y, i, a) => y > now.year && y <= end.year && a.indexOf(y) === i);
+    const body = [...cfg.municipalities, 'Koko maa'].map(n => {
+      const rs = HY.populationRows(store, n), at = (y) => rs.find(r => r.year === y);
+      const a = at(now.year), z = at(end.year), ch = (z.yhteensa - a.yhteensa) / a.yhteensa * 100;
+      return `<tr class="${n === cfg.home ? 'home' : ''}"><td>${n}</td><td data-v="${a.yhteensa}">${nfmt(a.yhteensa)}</td>
+        ${marks.map(y => `<td data-v="${at(y).yhteensa}">${nfmt(at(y).yhteensa)}</td>`).join('')}
+        <td data-v="${ch}" class="${ch >= 0 ? 'pos' : 'neg'}">${ch >= 0 ? '+' : '−'}${HY.fmt(Math.abs(ch), null, { minDec: 1 })} %</td>
+        ${groups.slice(1).map(g => `<td data-v="${z[g.id]}">${nfmt(z[g.id])} (${pct(z[g.id], z.yhteensa)} %)</td>`).join('')}</tr>`;
+    }).join('');
+    const total = end.yhteensa - now.yhteensa;
+    const change = groups.slice(1).map(g => { const d = end[g.id] - now[g.id]; return `${g.label.replace('vuotiaat', 'vuotiaiden').replace('täyttäneet', 'täyttäneiden')} määrä ${d > 0 ? 'kasvaa' : d < 0 ? 'vähenee' : 'pysyy ennallaan'}${d ? ` ${nfmt(Math.abs(d))} henkilöllä` : ''} (osuus ${pct(now[g.id], now.yhteensa)} % → ${pct(end[g.id], end.yhteensa)} %)`; }).join(', ');
+    host.insertAdjacentHTML('beforeend', `
+      <h3 class="sub-title">Väestöennuste ${now.year + 1}–${end.year}</h3>
+      <div class="kpis">${kpis}</div>
+      <p class="analysis" style="margin-top:14px">Tilastokeskuksen väestöennusteen mukaan ${esc(cfg.homeIn)} on <b>${nfmt(end.yhteensa)}</b> asukasta vuonna ${end.year}, mikä on ${nfmt(Math.abs(total))} (${HY.fmt(Math.abs(total) / now.yhteensa * 100, null, { minDec: 1 })} %) ${total >= 0 ? 'enemmän' : 'vähemmän'} kuin vuonna ${now.year}. Ennusteessa ${change}.</p>
+      <div class="grid" style="margin:20px 0">
+        <article class="card span-all"><h3>Kangasalan väestö ja väestöennuste ikäryhmittäin ${rows[0].year}–${end.year}</h3><div class="chart tall" id="chart-ennuste"></div>
+          <div class="card-foot"><span class="src">Lähde: ${esc(vaesto.source)}, ${esc(ennuste.source)}. Vuodet ${rows[0].year}–${now.year} toteutuneita, ${now.year + 1}–${end.year} ennuste.</span>${dlButtons('chart-ennuste')}</div></article>
+        <article class="card span-all"><h3>Väestöennuste seudun kunnissa</h3><div class="table-wrap"><table class="data sortable"><thead><tr><th>Alue</th><th>${now.year}</th>${marks.map(y => `<th>Ennuste ${y}</th>`).join('')}<th>Muutos ${now.year}–${end.year}</th>${groups.slice(1).map(g => `<th>${esc(g.label)} ${end.year}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>
+          <div class="card-foot"><span class="src">Lähde: ${esc(ennuste.source)}. Taulukon voi järjestää sarakeotsikkoa napsauttamalla.</span></div></article>
+      </div>`);
+    const csv = () => ['Alue;Vuosi;Tyyppi;' + groups.map(g => g.label).join(';'), ...[...cfg.municipalities, 'Koko maa'].flatMap(n => HY.populationRows(store, n).map(r => [n, r.year, r.forecast ? 'Ennuste' : 'Toteutunut', ...groups.map(g => r[g.id])].join(';')))].join('\n');
+    HY.mountChart($('#chart-ennuste'), HY.optForecast(store), { title: `Kangasalan väestö ja väestöennuste ${rows[0].year}–${end.year}`, filename: 'vaestoennuste', csv });
   }
 
   // ---------- Alateeman yhteenvetotaulukko ----------
@@ -108,15 +150,15 @@
     const { cfg } = store;
     const rows = items.flatMap(it => it.variants.map(v => {
       const vi = HY.vItem(it, v), a = HY.analyse(it, v, cfg);
-      const s = v.series[cfg.home] || {}; const nat = a.latestYear != null ? v.series['Koko maa']?.[a.latestYear] : null;
+      const nat = a.latestYear != null ? v.series['Koko maa']?.[a.latestYear] : null;
       const ch = a.prev != null ? a.latest - a.prev : null;
-      const name = `${esc(it.title)}${v.label ? ` <span class="grp">${esc(v.label)}</span>` : ''}`;
+      const name = `${esc(it.title)}${v.label ? ` <span class="grp">${esc(v.label)}</span>` : ''}${fallbackBadge(v)}`;
       if (v.status !== 'ok') return `<tr><td><a href="#card-${it.id}">${name}</a></td><td colspan="4">${statusBadge(v.status)}</td></tr>`;
       return `<tr><td><a href="#card-${it.id}">${name}</a></td><td data-v="${a.latest}"><b>${HY.fmt(a.latest, vi)}</b></td><td>${a.latestYear}</td>
         <td data-v="${ch ?? ''}" class="${a.status === 'good' ? 'pos' : a.status === 'bad' ? 'neg' : ''}">${ch == null ? '–' : (ch > 0 ? '+' : ch < 0 ? '−' : '±') + HY.fmt(Math.abs(ch), vi, { noUnit: true })}${a.prevYear ? ` <small>(vs. ${a.prevYear})</small>` : ''}</td>
         <td data-v="${nat ?? ''}">${HY.fmt(nat, vi)}</td></tr>`;
     })).join('');
-    return `<div class="table-wrap"><table class="data sortable sec-table"><thead><tr><th>Indikaattori</th><th>Kangasala</th><th>Vuosi</th><th>Muutos</th><th>Koko maa</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    return `<div class="table-wrap"><table class="data sortable sec-table"><thead><tr><th>Indikaattori</th><th>${items.every(it => it.variants.every(v => v.fallback)) ? esc(cfg.fallbackRegion) : 'Kangasala'}</th><th>Vuosi</th><th>Muutos</th><th>Koko maa</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
 
   // ---------- Indikaattorikortti ----------
@@ -130,7 +172,7 @@
     const viewSeg = `<div class="seg" data-role="view"><button data-v="region" aria-pressed="true">Seutuvertailu</button><button data-v="trend" aria-pressed="false">Kehitys</button></div>`;
     return `<article class="card" id="card-${item.id}">
       <h3>${esc(item.title)}</h3>
-      <div class="meta-line"><span class="badge neutral" data-role="badge"></span>${item.own ? '<span class="badge own">Oma tieto</span>' : ''}</div>
+      <div class="meta-line"><span class="badge neutral" data-role="badge"></span><span data-role="fallback"></span>${item.own ? '<span class="badge own">Oma tieto</span>' : ''}</div>
       <div class="controls">${variantSeg}${viewSeg}<select class="year" data-role="year" aria-label="Vuosi"></select></div>
       <div class="chart" id="${chartId}" role="img" aria-label="${esc(item.title)}"></div>
       <div class="missing-box" data-role="missing" hidden></div>
@@ -147,7 +189,7 @@
     const draw = () => {
       const v = item.variants[st.vi], vi = HY.vItem(item, v);
       const ok = v.status === 'ok';
-      const regional = ok && regionCount(v, cfg) > 1;
+      const regional = ok && !v.fallback && regionCount(v, cfg) > 1;
       const ys = HY.years(Object.fromEntries(cfg.municipalities.filter(m => v.series[m]).map(m => [m, v.series[m]])));
       const view = regional ? (st.view || 'region') : 'trend';
       viewSeg.hidden = !regional; dl.hidden = !ok;
@@ -170,7 +212,9 @@
       el.querySelector('[data-role="analysis"]').innerHTML = ok ? a.html : '';
       el.querySelector('[data-role="analysis"]').hidden = !ok;
       el.querySelector('[data-role="note"]').textContent = ok && v.note ? ` · ${v.note}` : '';
+      el.querySelector('[data-role="fallback"]').innerHTML = ok ? fallbackBadge(v) : '';
       const b = el.querySelector('[data-role="badge"]');
+      b.hidden = ok && v.fallback;
       b.className = 'badge ' + (ok ? (a.status === 'none' ? 'neutral' : a.status) : (v.status === 'tarkistettava' ? 'check' : 'missing'));
       b.textContent = ok ? HY.statusLabel[a.status] : HY.statusText[v.status];
     };
@@ -194,7 +238,15 @@
     }).join('')}</div>`;
   }
 
+  // Prosessi-indikaattorit ryhmitellään config-indikaattorin group-kentän mukaan (Kuntajohto, Liikunta, …)
   function processSection(items, store, host, sec) {
+    for (const group of [...new Set(items.map(i => i.group || sec.title))]) {
+      host.insertAdjacentHTML('beforeend', `<div class="process-group"><h3 class="sub-title">${esc(group)}</h3><div></div></div>`);
+      processGroup(items.filter(i => (i.group || sec.title) === group), store, host.lastElementChild.lastElementChild, { title: group, image: sec.groupImages?.[group] });
+    }
+  }
+
+  function processGroup(items, store, host, sec) {
     const { cfg } = store;
     const sid = HY.slug(sec.title);
     const years = HY.years(Object.assign({}, ...items.map(it => ({ [it.id]: it.variants[0].series[cfg.home] || {} }))));
@@ -255,7 +307,7 @@
   // ---------- Yläluokkasivu ----------
   function summaryBox(title, sum, extra = '') {
     return `<div class="summary"><h2>${esc(title)}</h2>
-      <div class="chips"><span class="chip good"><span class="sym">▲</span> Myönteinen muutos ${sum.counts.good}</span><span class="chip bad"><span class="sym">▼</span> Kielteinen muutos ${sum.counts.bad}</span><span class="chip neutral"><span class="sym">●</span> Ennallaan / ei arvotusta ${sum.counts.neutral}</span>${sum.counts.none ? `<span class="chip missing">Tieto puuttuu / tarkistettava ${sum.counts.none}</span>` : ''}</div>
+      <div class="chips"><span class="chip good"><span class="sym">▲</span> Myönteinen muutos ${sum.counts.good}</span><span class="chip bad"><span class="sym">▼</span> Kielteinen muutos ${sum.counts.bad}</span><span class="chip neutral"><span class="sym">●</span> Ennallaan / ei arvotusta ${sum.counts.neutral}</span>${sum.counts.fallback ? `<span class="chip missing">${HY.genitive(HY.store.cfg.fallbackRegion)} tieto ${sum.counts.fallback}</span>` : ''}${sum.counts.none ? `<span class="chip missing">Tieto puuttuu / tarkistettava ${sum.counts.none}</span>` : ''}</div>
       <p>${sum.goods.length ? `<b>Myönteinen muutos edelliseen tietovuoteen:</b> ${sum.goods.slice(0, 5).map(esc).join('; ')}${sum.goods.length > 5 ? ' ym.' : '.'} ` : ''}
       ${sum.bads.length ? `<b>Kielteinen muutos edelliseen tietovuoteen:</b> ${sum.bads.slice(0, 5).map(esc).join('; ')}${sum.bads.length > 5 ? ' ym.' : '.'}` : ''}
       ${!sum.goods.length && !sum.bads.length ? 'Arvotettavissa indikaattoreissa ei ole muutosta edelliseen tietovuoteen tai aikasarjaa ei vielä ole.' : ''}</p>
@@ -264,7 +316,7 @@
 
   function renderCategory(store, catId) {
     const { cfg, items } = store;
-    const cat = cfg.categories.find(c => c.id === catId) || cfg.categories[0];
+    const cat = cfg.categories.find(c => c.id === catId || c.aliases?.includes(catId)) || cfg.categories[0]; // aliases = vanhat osoitteet
     document.title = `${cat.title} – Kangasalan hyvinvointityön indikaattorit`;
     renderChrome(store, cat.id);
     $('#page-head').innerHTML = `<div class="hero-img" style="background-image:url('assets/img/${cat.image}')"></div>
@@ -280,7 +332,7 @@
     for (const sec of cat.sections) {
       const sid = HY.slug(sec.title);
       const secItems = catItems.filter(i => i.section === sec.title);
-      const n = secItems.length + (sec.type === 'population' ? 2 : 0);
+      const n = secItems.length + (sec.type === 'population' ? (store.ennuste ? 3 : 2) : 0);
       root.insertAdjacentHTML('beforeend', `<section class="section" id="sec-${sid}"><h2 class="section-title">${esc(sec.title)}<small>${n} indikaattoria${secItems.some(i => i.own) ? ' · sisältää kaupungin omia tietoja' : ''}</small></h2><div class="host"></div></section>`);
       const host = $(`#sec-${sid} .host`);
       if (sec.type === 'process') { processSection(secItems, store, host, sec); continue; }
@@ -303,18 +355,20 @@
     const { cfg, items } = store;
     const rows = items.flatMap(it => it.variants.filter(v => v.status !== 'ok').map(v => ({ it, v })));
     const seen = new Set();
+    const fb = [...new Set(items.flatMap(it => it.variants.filter(v => v.status === 'ok' && v.fallback).map(v => `${it.title}${v.label ? ` (${v.label})` : ''}`)))];
+    const fbHtml = fb.length ? `<p class="notice">${HY.genitive(cfg.fallbackRegion)} tieto näytetään, koska Kangasalan tietoa ei ole: ${fb.map(esc).join('; ')}.</p>` : '';
     const li = rows.filter(({ it, v }) => { const k = it.title + v.label; if (seen.has(k)) return false; seen.add(k); return true; })
       .map(({ it, v }) => `<li>${statusBadge(v.status)} <a href="indikaattorit.html#${it.category}"><b>${esc(it.title)}</b>${v.label ? ` (${esc(v.label)})` : ''}</a><br><span class="notice">${esc(it.sourceText || it.source)}: ${esc(v.note)}</span></li>`).join('');
     const unused = store.unusedExcel.length ? `<p class="notice">Excelissä on ${store.unusedExcel.length} Alakategoriaa, joita Word-luokittelun indikaattorit eivät käytä, joten niitä ei näytetä: ${store.unusedExcel.map(esc).join('; ')}.</p>` : '';
-    return `<section class="section" id="tietojen-tila"><h2 class="section-title">Tietojen tila<small>${seen.size} indikaattoria tai kohderyhmää ilman Kangasalan tietoa</small></h2>
-      <p>Tietoa ei arvioida eikä korvata muista lähteistä. Jos lähde ei tuota tietoa luotettavasti, indikaattori on merkitty puuttuvaksi tai tarkistettavaksi.</p>
-      <details class="sec-summary"><summary>Näytä puuttuvat ja tarkistettavat tiedot</summary><ul class="quality">${li}</ul>${unused}</details></section>`;
+    return `<section class="section" id="tietojen-tila"><h2 class="section-title">Tietojen tila<small>${fb.length} Pirkanmaan tiedolla korvattua, ${seen.size} puuttuvaa tai tarkistettavaa indikaattoria tai kohderyhmää</small></h2>
+      <p>Aikasarjat näytetään vuodesta ${cfg.startYear} alkaen. Jos Kangasalan tietoa ei ole saatavilla, näytetään ${HY.genitive(cfg.fallbackRegion)} tieto, ja se on merkitty näkyviin. Jos sitäkään ei ole, indikaattori on merkitty puuttuvaksi tai tarkistettavaksi. Tietoja ei arvioida.</p>
+      <details class="sec-summary"><summary>Näytä puuttuvat ja tarkistettavat tiedot</summary><ul class="quality">${li}</ul>${fbHtml}${unused}</details></section>`;
   }
 
   function renderHome(store) {
     const { cfg, items } = store;
     renderChrome(store, 'home');
-    const count = (id) => items.filter(i => i.category === id).length + (cfg.categories.find(c => c.id === id).sections.some(s => s.type === 'population') ? 2 : 0);
+    const count = (id) => items.filter(i => i.category === id).length + (cfg.categories.find(c => c.id === id).sections.some(s => s.type === 'population') ? (store.ennuste ? 3 : 2) : 0);
     const all = HY.summarise(items.filter(i => i.sectionType !== 'process' && i.sectionType !== 'kpi'), cfg);
     $('#content').innerHTML = `
       <section class="section split">
