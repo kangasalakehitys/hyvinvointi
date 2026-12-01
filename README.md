@@ -6,7 +6,7 @@ Indikaattorit, niiden ryhmittely ja tietolähteet noudattavat tiedostoa `HYTE_in
 
 - `index.html` on etusivu. Siinä ovat saateteksti, väestön tunnusluvut, yläluokat ja tietojen tila.
 - `indikaattorit.html#<yläluokka>` näyttää yläluokan kaikki alateemat samalla sivulla. Jokaisella alateemalla on oma tulostaulukko ja indikaattorikortit. Yläluokkavalikko pysyy näkyvissä.
-- **Lataa PPTX** luo selaimessa brändätyn esityksen yläluokittain ja alateemoittain.
+- **Lataa PPTX** luo selaimessa brändätyn esityksen yläluokittain. Yhdellä dialla on aina neljä indikaattoria (vajaa dia vain yläluokan lopussa). Väestö, TEAviisarin kooste ja prosessi-indikaattorien taulukot ovat omilla dioillaan.
 - **Lataa XLSX** tallentaa kaikki tulokset. Jokaisella rivillä on yläluokka, alateema, indikaattori, ryhmä, alue, vuosi, arvo, yksikkö ja tietolähde. Lisäksi tiedostossa ovat yhteenveto, väestö ja tietojen tila.
 - Jokaisen kaavion voi ladata PNG-, JPG-, SVG- ja CSV-muodossa.
 

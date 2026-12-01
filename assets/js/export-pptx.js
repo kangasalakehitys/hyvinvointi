@@ -1,12 +1,11 @@
 /* Palvelun materiaali PowerPointiksi (PptxGenJS). Ulkoasu: pptx_template.md / brand_overview.md
-   Rakenne: kansi → saate ja väestö → yläluokittain väliotsikko, yhteenveto ja alateemojen diat → loppudia. */
+   Rakenne: kansi → saate ja väestö → yläluokittain väliotsikko, yhteenveto ja indikaattorit neljä per dia → loppudia. */
 (function (HY) {
   const BG = 'assets/brand/pptx/';
   const SUB_BGS = ['head_blue_bg.jpg', 'head_cyan_bg.jpg', 'head_grey_bg.jpg', 'head_orange_bg.jpg', 'head_yellow_bg.jpg'];
   const END_BGS = ['head_pic_1_bg.jpg', 'head_pic_2_bg.jpg', 'head_pic_3_bg.jpg', 'head_pic_4_bg.jpg', 'head_pic_5_bg.jpg', 'head_pic_6_bg.jpg'];
   const FONT = 'Century Gothic';
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
-  const strip = (h) => String(h).replace(/<[^>]+>/g, '');
 
   async function toDataUrl(url) {
     const blob = await (await fetch(url)).blob();
@@ -36,11 +35,11 @@
     };
     const subtitleSlide = (title, intro) => {
       const s = slideWith(pick(SUB_BGS));
-      s.addText(title, { x: 0.8, y: 2.1, w: 9.6, h: 1.6, fontFace: FONT, fontSize: 36, bold: true, color: 'FFFFFF', fit: 'shrink' });
-      if (intro) s.addText(intro, { x: 0.8, y: 3.8, w: 8.8, h: 1.6, fontFace: FONT, fontSize: 18, color: 'FFFFFF', valign: 'top' });
+      s.addText(title, { x: 0.8, y: 1.7, w: 8.3, h: 2.0, valign: 'bottom', fontFace: FONT, fontSize: 36, bold: true, color: 'FFFFFF', fit: 'shrink' });
+      if (intro) s.addText(intro, { x: 0.8, y: 3.8, w: 8.3, h: 1.6, fontFace: FONT, fontSize: 18, color: 'FFFFFF', valign: 'top' });
       return s;
     };
-    const chartImg = (opt, w = 960, h = 540) => HY.renderImage(opt, { type: 'jpg', width: w, height: h, bg: '#ffffff', pixelRatio: 1.6 });
+    const chartImg = (opt, w = 960, h = 540, pixelRatio = 1.6) => HY.renderImage(opt, { type: 'jpg', width: w, height: h, bg: '#ffffff', pixelRatio });
 
     // 1. Kansi
     let s = slideWith('front_bg_red.jpg');
@@ -86,11 +85,100 @@
       footer(sl, 'Muutos Kangasalan viimeisimmästä ja sitä edeltävästä tietovuodesta. Muutoksen suunta ei kerro syistä.');
     };
 
+    // Indikaattorikortit: aina neljä samalle dialle (2 × 2), vajaa dia vain yläluokan lopussa
+    const PER_SLIDE = 4;
+    const MARK = { good: ['▲ ', '009651'], bad: ['▼ ', 'DE232F'], neutral: ['● ', '28336C'], none: ['– ', '6B6B75'] };
+    // Kirjasinkoko tekstin määrän mukaan: suurin koko, jolla arvioitu rivimäärä mahtuu laatikkoon (tuumina)
+    const fitSize = (texts, w, h, sizes) => sizes.find(pt => {
+      const perLine = Math.max(1, Math.floor(w * 72 / (pt * 0.58)));
+      const rows = texts.reduce((n, t) => n + Math.ceil(t.length / perLine), 0);
+      return rows * pt * 1.22 + (texts.length - 1) * 3 <= h * 72;
+    }) ?? sizes.at(-1);
+    // Ryhmän tiedot lyhyesti: uusin arvo, edellinen arvo, koko maa ja (yksiryhmäisissä) sijoitus 1–4
+    const valueLine = (it, vv) => {
+      const a = HY.analyse(it, vv, cfg), vi = HY.vItem(it, vv), single = it.variants.length === 1;
+      const label = vv.label ? `${vv.label}: ` : '';
+      if (a.status === 'none') return { a, text: label + a.text, extra: [] };
+      const prev = a.prevYear != null ? ` (${a.prevYear}: ${HY.fmt(a.prev, vi)})` : '';
+      const nat = a.national != null ? `koko maa ${HY.fmt(a.national, vi)}` : '';
+      const text = `${label}${HY.fmt(a.latest, vi)} vuonna ${a.latestYear}${prev}`;
+      if (!single) return { a, text: text + (nat ? `, ${nat}` : ''), extra: [] };
+      return { a, text, extra: [nat && 'K' + nat.slice(1), a.rankText && `Seudun ${a.rankOf} kunnan vertailussa ${a.rankText}`].filter(Boolean) };
+    };
+    const addCard = (sl, it, sec, x, y, w, h) => {
+      const v = it.variants.find(q => q.status === 'ok');
+      sl.addShape(pptx.ShapeType.rect, { x, y, w, h, fill: { color: 'FFFFFF' }, line: { color: 'D9D9E0', width: 0.75 } });
+      sl.addShape(pptx.ShapeType.rect, { x, y, w: 0.06, h, fill: { color: 'DE232F' }, line: { color: 'DE232F' } });
+      const ix = x + 0.16, iw = w - 0.26, box = { fontFace: FONT, margin: 0 };
+      sl.addText(sec.title, { ...box, x: ix, y: y + 0.06, w: iw, h: 0.18, fontSize: 8, color: '5C5C66', valign: 'middle' });
+      sl.addText(it.title, { ...box, x: ix, y: y + 0.25, w: iw, h: 0.4, fontSize: fitSize([it.title], iw, 0.4, [13, 12, 11, 10, 9]), bold: true, color: '000000', valign: 'middle' });
+      const source = `Lähde: ${it.sourceText || it.source}${it.updated ? ', päivitetty ' + new Date(it.updated).toLocaleDateString('fi-FI') : ''}`;
+      sl.addText(source, { ...box, x: ix, y: y + h - 0.24, w: iw, h: 0.22, fontSize: fitSize([source], iw, 0.16, [8, 7, 6]), color: '6B6B75', valign: 'middle' });
+      const top = y + 0.7, bh = h - 0.95;
+      if (!v) {
+        const nv = it.variants[0];
+        sl.addText([{ text: HY.statusText[nv.status], options: { bold: true, fontSize: 13, color: '28336C', breakLine: true } }, { text: nv.note || '', options: { fontSize: 11, color: '000000' } }],
+          { ...box, x: ix, y: top, w: iw, h: bh, valign: 'top' });
+        return;
+      }
+      const year = HY.analyse(it, v, cfg).latestYear;
+      const regional = !v.fallback && cfg.municipalities.filter(m => v.series[m]).length > 1;
+      const opt = regional ? HY.optRegionBar(HY.vItem(it, v), v, year, cfg) : HY.optTrend(HY.vItem(it, v), v, cfg);
+      if (regional) opt.series[0].label.opacity = 1; // arvot luettavina myös vaaleissa pylväissä
+      const cw = 3.5, tx = ix + cw + 0.1, tw = x + w - 0.08 - tx;
+      sl.addImage({ data: chartImg(opt, 420, Math.round(420 * bh / cw), 2), x: ix, y: top, w: cw, h: bh, altText: `${it.title}: kaavio` });
+      const head = `${regional ? `Seutuvertailu ${year}` : v.fallback ? HY.genitive(v.focus) + ' tieto' : HY.years(v.series).length > 1 ? 'Kehitys' : 'Uusin tieto'}${v.label ? ', ' + v.label : ''}`;
+      const rows = it.variants.map(vv => valueLine(it, vv));
+      const note = it.variants.some(q => q.fallback) ? `${HY.genitive(cfg.home)} tietoa ei ole saatavilla, joten näytetään ${HY.genitive(cfg.fallbackRegion)} tieto.` : '';
+      const all = [head, ...rows.flatMap(q => ['– ' + q.text, ...q.extra]), ...(note ? [note] : [])];
+      const runs = [{ text: head, options: { bold: true, color: '28336C', breakLine: true } }];
+      for (const q of rows) {
+        const [mark, color] = MARK[q.a.status];
+        runs.push({ text: mark, options: { color, bold: true, paraSpaceBefore: 3 } }, { text: q.text, options: { color: '000000', bold: rows.length === 1, paraSpaceBefore: 3, breakLine: true } });
+        for (const e of q.extra) runs.push({ text: e, options: { color: '000000', paraSpaceBefore: 3, breakLine: true } });
+      }
+      if (note) runs.push({ text: note, options: { color: '5C5C66', paraSpaceBefore: 3 } });
+      sl.addText(runs, { ...box, x: tx, y: top, w: tw, h: bh, fontSize: fitSize(all, tw, bh, [12, 11, 10, 9, 8, 7]), valign: 'top' });
+    };
+    const cardSlides = (cat, cards) => {
+      const pages = Math.ceil(cards.length / PER_SLIDE);
+      for (let p = 0; p < pages; p++) {
+        const part = cards.slice(p * PER_SLIDE, (p + 1) * PER_SLIDE);
+        const title = [...new Set(part.map(c => c.sec.title))].join(' | ');
+        const sl = slideWith('txt_bg_white.jpg');
+        sl.addText(title, { x: 0.4, y: 0.2, w: W - 1.6, h: 0.75, fontFace: FONT, fontSize: fitSize([title], W - 1.8, 0.65, [26, 24, 22, 20, 18, 16, 14]), bold: true, color: 'E01F27', valign: 'middle' });
+        part.forEach((c, i) => addCard(sl, c.it, c.sec, 0.5 + (i % 2) * 6.22, 1.05 + Math.floor(i / 2) * 2.95, 6.1, 2.83));
+        footer(sl, `${cat.short || cat.title} ${p + 1}/${pages}. Muutos edellisestä tietovuodesta: ▲ myönteinen, ▼ kielteinen, ● ennallaan tai ei arvotusta.`);
+      }
+    };
+
+    const teaSlide = (secItems) => {
+      const sl = contentSlide('TEAviisarin pisteet toimialoittain: Kangasala ja koko maa');
+      sl.addImage({ data: chartImg(HY.optTea(secItems, cfg), 860, 440), x: 0.6, y: 1.4, w: 10.4, h: 5.3 });
+      footer(sl, 'Lähde: THL, TEAviisari (Sotkanet)');
+    };
+    const processSlides = (sec, secItems) => {
+      for (const group of [...new Set(secItems.map(i => i.group || sec.title))]) {
+        const gItems = secItems.filter(i => (i.group || sec.title) === group);
+        const yrs = HY.years(Object.assign({}, ...gItems.map(it => ({ [it.id]: it.variants[0].series[cfg.home] || {} }))));
+        // Sama oletusvuosi kuin sivulla: viimeisin vuosi, jolta vähintään puolet indikaattoreista on julkaistu
+        const py = yrs.slice().reverse().find(yy => gItems.filter(it => it.variants[0].series[cfg.home]?.[yy] != null).length >= gItems.length / 2) ?? yrs.at(-1);
+        const sl = contentSlide(`Prosessi-indikaattorit, ${group} ${py ?? ''}`);
+        const headCell = { bold: true, color: 'FFFFFF', fill: { color: '28336C' } };
+        const head = [{ text: 'Prosessi-indikaattori', options: headCell }, ...cfg.municipalities.map(m => ({ text: m, options: { ...headCell, align: 'center' } }))];
+        const body = gItems.map(it => [{ text: it.title }, ...cfg.municipalities.map(m => { const v = it.variants[0].series[m]?.[py]; return { text: v == null ? '–' : String(v), options: { align: 'center', bold: m === cfg.home, color: v === 0 ? 'DE232F' : '000000' } }; })]);
+        sl.addTable([head, ...body], { x: 0.4, y: 1.3, w: 12.5, colW: [4.9, ...cfg.municipalities.map(() => 7.6 / cfg.municipalities.length)], fontFace: FONT, fontSize: 10, border: { type: 'solid', color: 'E4E4E8', pt: 0.5 }, autoPage: false });
+        footer(sl, 'Lähde: Sotkanet / THL. Pisteet 0–100.');
+      }
+    };
+
     // 3. Yläluokat ja alateemat
     for (const cat of cfg.categories) {
       const catItems = items.filter(i => i.category === cat.id);
       subtitleSlide(cat.title, cat.intro);
       summarySlide(`${cat.short || cat.title}: yhteenveto`, catItems);
+      const cards = [];   // indikaattorit neljän ryhmiin yli alateemarajojen
+      const closing = []; // koostediat (TEAviisari, prosessi-indikaattorit) korttien jälkeen
       for (const sec of cat.sections) {
         const secItems = catItems.filter(i => i.section === sec.title);
         if (sec.type === 'population') {
@@ -109,51 +197,12 @@
             footer(s, `Lähde: ${vaesto.source}, ${store.ennuste.source}`);
           }
         }
-        if (sec.type === 'tea') {
-          s = contentSlide('TEAviisarin pisteet toimialoittain: Kangasala ja koko maa');
-          s.addImage({ data: chartImg(HY.optTea(secItems, cfg), 860, 440), x: 0.6, y: 1.4, w: 10.4, h: 5.3 });
-          footer(s, 'Lähde: THL, TEAviisari (Sotkanet)');
-        }
-        if (sec.type === 'process') {
-          for (const group of [...new Set(secItems.map(i => i.group || sec.title))]) {
-          const gItems = secItems.filter(i => (i.group || sec.title) === group);
-          const yrs = HY.years(Object.assign({}, ...gItems.map(it => ({ [it.id]: it.variants[0].series[cfg.home] || {} })))); 
-          // Sama oletusvuosi kuin sivulla: viimeisin vuosi, jolta vähintään puolet indikaattoreista on julkaistu
-          const py = yrs.slice().reverse().find(yy => gItems.filter(it => it.variants[0].series[cfg.home]?.[yy] != null).length >= gItems.length / 2) ?? yrs.at(-1);
-          s = contentSlide(`Prosessi-indikaattorit, ${group} ${py ?? ''}`);
-          const head = [{ text: 'Prosessi-indikaattori', options: { bold: true, color: 'FFFFFF', fill: { color: '28336C' } } },
-            ...cfg.municipalities.map(m => ({ text: m, options: { bold: true, color: 'FFFFFF', fill: { color: '28336C' }, align: 'center' } }))];
-          const body = gItems.map(it => [{ text: it.title }, ...cfg.municipalities.map(m => { const v = it.variants[0].series[m]?.[py]; return { text: v == null ? '–' : String(v), options: { align: 'center', bold: m === cfg.home, color: v === 0 ? 'DE232F' : '000000' } }; })]);
-          s.addTable([head, ...body], { x: 0.4, y: 1.3, w: 12.5, colW: [4.9, ...cfg.municipalities.map(() => 7.6 / cfg.municipalities.length)], fontFace: FONT, fontSize: 10, border: { type: 'solid', color: 'E4E4E8', pt: 0.5 }, autoPage: false });
-          footer(s, 'Lähde: Sotkanet / THL. Pisteet 0–100.');
-          }
-          continue;
-        }
-        // Indikaattorikohtaiset diat
-        for (const it of secItems) {
-          const v = it.variants.find(x => x.status === 'ok');
-          s = contentSlide(`${sec.title}: ${it.title}`);
-          if (!v) {
-            const nv = it.variants[0];
-            s.addText([{ text: HY.statusText[nv.status], options: { bold: true, fontSize: 20, color: '28336C', breakLine: true } }, { text: nv.note || '', options: { fontSize: 14 } }], { x: 0.6, y: 1.6, w: 11.5, h: 2.5, fontFace: FONT, color: '000000', valign: 'top' });
-            footer(s, `Lähde: ${it.sourceText || it.source}`);
-            continue;
-          }
-          const vi = HY.vItem(it, v);
-          const a = HY.analyse(it, v, cfg);
-          const regional = !v.fallback && cfg.municipalities.filter(m => v.series[m]).length > 1;
-          const opt = regional ? HY.optRegionBar(vi, v, a.latestYear, cfg) : HY.optTrend(vi, v, cfg);
-          s.addImage({ data: chartImg(opt, 680, 470), x: 0.6, y: 1.4, w: 7.4, h: 5.1 });
-          const lines = [{ text: regional ? `Seutuvertailu ${a.latestYear}${v.label ? ', ' + v.label : ''}` : `${v.fallback ? HY.genitive(v.focus) + ' tieto' : 'Kehitys'}${v.label ? ', ' + v.label : ''}`, options: { bold: true, color: '28336C', breakLine: true } }];
-          for (const vv of it.variants) {
-            const aa = HY.analyse(it, vv, cfg);
-            const mark = aa.status === 'good' ? '▲ ' : aa.status === 'bad' ? '▼ ' : aa.status === 'none' ? '– ' : '● ';
-            lines.push({ text: (it.variants.length > 1 ? `${mark}${vv.label}: ` : mark) + strip(aa.html), options: { bullet: false, breakLine: true, paraSpaceBefore: 8 } });
-          }
-          s.addText(lines, { x: 8.3, y: 1.45, w: 4.5, h: 5.2, fontFace: FONT, fontSize: 13, color: '000000', valign: 'top', fit: 'shrink' });
-          footer(s, `Lähde: ${it.sourceText || it.source}${it.updated ? ', päivitetty ' + new Date(it.updated).toLocaleDateString('fi-FI') : ''}`);
-        }
+        if (sec.type === 'process') { closing.push(() => processSlides(sec, secItems)); continue; }
+        if (sec.type === 'tea') closing.push(() => teaSlide(secItems));
+        cards.push(...secItems.map(it => ({ it, sec })));
       }
+      cardSlides(cat, cards);
+      closing.forEach(f => f());
     }
 
     // Loppudia

@@ -35,6 +35,7 @@
       } else parts.push(`Arvo ${diff > 0 ? 'nousi' : 'laski'} ${amount}.`);
     } else parts.push('Aikasarjassa on vain yksi tietovuosi.');
 
+    let rankShown = null, rankOf = null;
     // Sijoitus seudun kuntien joukossa samana vuonna
     if (it.better && !variant.fallback) {
       const vals = cfg.municipalities.map(m => [m, variant.series[m]?.[yL]]).filter(([, v]) => v != null);
@@ -43,7 +44,10 @@
         const rank = 1 + vals.filter(([, v]) => better(v, vL) && !near(v, vL)).length;
         const ties = vals.filter(([, v]) => near(v, vL)).length;
         const rankText = ties > 1 ? `jaetulla ${rank}. sijalla` : rank === 1 ? 'seudun paras' : `${rank}. sijalla`;
-        if (rank <= WORST_RANK_SHOWN) parts.push(`Seudun ${vals.length} kunnan vertailussa vuonna ${yL} Kangasala on ${rankText}.`);
+        if (rank <= WORST_RANK_SHOWN) {
+          rankShown = rankText; rankOf = vals.length;
+          parts.push(`Seudun ${vals.length} kunnan vertailussa vuonna ${yL} Kangasala on ${rankText}.`);
+        }
       }
     }
     const nat = variant.series['Koko maa']?.[yL];
@@ -54,7 +58,7 @@
       parts.push(`${variant.fallback ? `${HY.genitive(variant.focus)} arvo` : 'Arvo'} on ${cmp} koko maassa (${f(nat)}).`);
     }
     const html = parts.join(' ');
-    return { status, html, text: html.replace(/<[^>]+>/g, ''), latestYear: yL, latest: vL, prevYear: yP, prev: vP };
+    return { status, html, text: html.replace(/<[^>]+>/g, ''), latestYear: yL, latest: vL, prevYear: yP, prev: vP, rankText: rankShown, rankOf, national: nat };
   };
 
   HY.statusLabel = { good: 'Myönteinen muutos', bad: 'Kielteinen muutos', neutral: 'Ennallaan / ei arvotusta', none: 'Ei tietoa' };
