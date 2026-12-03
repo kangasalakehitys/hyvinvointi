@@ -5,7 +5,7 @@
   // Valokuvatiili; kuvaaja (config.photoCredits) näytetään pienellä kuvan alla
   const photoTile = (file, style = '') => {
     const credit = HY.store?.cfg?.photoCredits?.[file];
-    return `<figure class="photo-tile${credit ? ' has-credit' : ''}"${style ? ` style="${style}"` : ''}><img src="assets/img/${esc(file)}" alt="" loading="lazy">${credit ? `<figcaption class="credit">Kuva: ${esc(credit)}</figcaption>` : ''}</figure>`;
+    return `<figure class="photo-tile${credit ? ' has-credit' : ''}"${style ? ` style="${style}"` : ''}><img src="assets/img/${esc(file)}" alt="" loading="lazy">${credit ? `<figcaption class="credit">Kuva: <b>${esc(credit)}</b></figcaption>` : ''}</figure>`;
   };
 
   const ICONS = {
