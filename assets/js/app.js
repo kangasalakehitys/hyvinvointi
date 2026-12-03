@@ -2,6 +2,11 @@
 (function (HY) {
   const $ = (s, el = document) => el.querySelector(s);
   const esc = (s) => HY.esc(s);
+  // Valokuvatiili; kuvaaja (config.photoCredits) näytetään pienellä kuvan alla
+  const photoTile = (file, style = '') => {
+    const credit = HY.store?.cfg?.photoCredits?.[file];
+    return `<figure class="photo-tile${credit ? ' has-credit' : ''}"${style ? ` style="${style}"` : ''}><img src="assets/img/${esc(file)}" alt="" loading="lazy">${credit ? `<figcaption class="credit">Kuva: ${esc(credit)}</figcaption>` : ''}</figure>`;
+  };
 
   const ICONS = {
     home: '<path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
@@ -93,7 +98,7 @@
       <div class="grid" style="margin-top:20px">
         <article class="card span-2"><h3>Ikärakenne seudun kunnissa ${y}</h3><div class="chart tall" id="chart-ikarakenne"></div>
           <div class="card-foot"><span class="src">Lähde: ${esc(vaesto.source)}</span>${dlButtons('chart-ikarakenne')}</div></article>
-        <figure class="photo-tile"><img src="assets/img/areena.jpg" alt="" loading="lazy"></figure>
+        ${photoTile('areena.jpg')}
         <article class="card span-all"><h3>Kangasalan väkiluku ${first}–${y}</h3><div class="chart" id="chart-vakiluku"></div>
           <div class="card-foot"><span class="src">Lähde: ${esc(vaesto.source)}</span>${dlButtons('chart-vakiluku')}</div></article>
         <article class="card span-all"><h3>Väestö seudun kunnissa ${y}</h3>${populationTable(store)}
@@ -260,7 +265,7 @@
         <div class="chart" id="${chartId}" style="height:${Math.max(300, items.length * 70 + 60)}px"></div>
         <p class="analysis" data-role="analysis"></p>
         <div class="card-foot"><span class="src">Lähde: Sotkanet / THL (TEAviisari, HYTE-kerroin). Pisteet 0–100.</span>${dlButtons(chartId)}</div></article>
-      <figure class="photo-tile" style="align-self:stretch"><img src="assets/img/${esc(sec.image || 'seminaari.jpg')}" alt="" loading="lazy"></figure>
+      ${photoTile(sec.image || 'kulttuurijahyvinvointitori-1.jpg', 'align-self:stretch')}
       <article class="card span-all"><h3>${esc(sec.title)}: pisteet kunnittain</h3><div class="table-wrap" data-role="table"></div>
         <div class="card-foot"><span class="src">Lähde: Sotkanet / THL. Järjestä taulukko napsauttamalla sarakeotsikkoa.</span></div></article></div>`;
     const draw = () => {
@@ -292,7 +297,7 @@
     host.insertAdjacentHTML('beforeend', `<div class="grid" style="margin-bottom:20px"><article class="card span-2"><h3>TEAviisarin pisteet toimialoittain: Kangasala ja koko maa</h3>
       <div class="chart tall" id="chart-tea"></div><p class="analysis" id="tea-analysis"></p>
       <div class="card-foot"><span class="src">Lähde: THL, TEAviisari (Sotkanet). Kunkin toimialan viimeisin tiedonkeruuvuosi. Koko maan arvo näytetään, jos lähde julkaisee sen.</span>${dlButtons('chart-tea')}</div></article>
-      <figure class="photo-tile"><img src="assets/img/teatteri.jpg" alt="" loading="lazy"></figure></div>`);
+      ${photoTile('kulttuurijahyvinvointitori-2.jpg')}</div>`);
     HY.mountChart($('#chart-tea'), HY.optTea(items, cfg), { title: 'TEAviisarin pisteet toimialoittain', filename: 'teaviisari', csv: () => items.map(it => HY.seriesCsv(it, it.variants[0])).join('\n\n') });
     const better = [], worse = [], noNat = [];
     for (const it of items) {
@@ -343,7 +348,7 @@
       pre += `<details class="sec-summary" ${secItems.length > 1 && window.matchMedia('(min-width: 760px)').matches ? 'open' : ''}><summary>Alateeman tulokset taulukkona</summary>${sectionTable(secItems, store)}</details>`;
       const cards = secItems.map(it => cardHtml(it, store));
       // Valokuva korttien väliin, jotta sivu ei ole pelkkiä kaavioita
-      if (photos.length && cards.length >= 2) cards.splice(2, 0, `<figure class="photo-tile"><img src="assets/img/${photos.shift()}" alt="" loading="lazy"></figure>`);
+      if (photos.length && cards.length >= 2) cards.splice(2, 0, photoTile(photos.shift()));
       host.insertAdjacentHTML('beforeend', pre + `<div class="grid" style="margin-top:18px">${cards.join('')}</div>`);
       secItems.forEach(it => bindCard($(`#card-${CSS.escape(it.id)}`), it, store));
     }

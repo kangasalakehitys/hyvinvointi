@@ -8,8 +8,17 @@
     "better: lower = pienempi on parempi, higher = suurempi on parempi, null = ei arvotusta.",
     "startYear: ensimmäinen näytettävä vuosi kaikissa aikasarjoissa (poikkeus: Kangasalan väkiluku). Vanhemmat vuodet säilyvät datatiedostoissa.",
     "fallbackRegion: alue, jonka tieto näytetään, jos kotikunnan tietoa ei ole vuodesta startYear alkaen.",
-    "Prosessi-indikaattorien (type: process) group-kenttä ryhmittelee indikaattorit väliotsikoiden alle; groupImages antaa ryhmän kuvan."
+    "Prosessi-indikaattorien (type: process) group-kenttä ryhmittelee indikaattorit väliotsikoiden alle; groupImages antaa ryhmän kuvan.",
+    "photoCredits: kuvatiedosto → kuvaaja; näytetään pienellä kuvan alla (Kuva: …)."
   ],
+  "photoCredits": {
+    "op-latvala-5985.jpg": "Opa Latvala",
+    "op-latvala-6398.jpg": "Opa Latvala",
+    "op-latvala-6471.jpg": "Opa Latvala",
+    "kulttuurijahyvinvointitori-1.jpg": "Tiia Ennala",
+    "kulttuurijahyvinvointitori-2.jpg": "Tiia Ennala",
+    "kulttuurijahyvinvointitori-3.jpg": "Tiia Ennala"
+  },
   "home": "Kangasala",
   "homeIn": "Kangasalla",
   "municipalities": ["Kangasala", "Lempäälä", "Nokia", "Orivesi", "Pirkkala", "Tampere", "Vesilahti", "Ylöjärvi"],
@@ -36,7 +45,7 @@
       "title": "Väestö ja hyvinvoinnin yleiskuva",
       "short": "Väestö ja yleiskuva",
       "image": "kaupunki-ilmakuva.jpg",
-      "photos": ["areena.jpg", "auringonkukat.jpg"],
+      "photos": ["kangasala-ilmakuva-0918.jpg", "auringonkukat.jpg"],
       "intro": "Väestön määrä ja rakenne sekä hyvinvoinnin, terveyden ja työllisyyden yleiskuva.",
       "sections": [
         {
@@ -68,7 +77,7 @@
       "title": "Painopiste 1: Hyvinvointia ja terveyttä edistävät valinnat",
       "short": "Terveyttä edistävät valinnat",
       "image": "uimahalli-ystavat.jpg",
-      "photos": ["luistimet.jpg", "kouluruoka.jpg", "maalaus.jpg", "harju.jpg", "konsertti.jpg", "opiskelijat.jpg", "teatteri.jpg"],
+      "photos": ["luistimet.jpg", "kouluruoka.jpg", "maalaus.jpg", "harju.jpg", "konsertti.jpg", "opiskelijat.jpg", "kulttuurijahyvinvointitori-3.jpg"],
       "intro": "Liikkuminen, ravitsemus ja uni, mielen hyvinvointi, päihteet, kirjasto ja kulttuuri sekä terveys, koulutus ja työkyky.",
       "sections": [
         {
@@ -151,7 +160,7 @@
       "title": "Painopiste 2: Osallisuus, yhteenkuuluvuus ja yhteisöllisyys",
       "short": "Osallisuus ja yhteisöllisyys",
       "image": "nuoret-oleskelu.jpg",
-      "photos": ["bandi.jpg", "seminaari.jpg", "trampoliini.jpg"],
+      "photos": ["op-latvala-5985.jpg", "kulttuurijahyvinvointitori-1.jpg", "op-latvala-6398.jpg"],
       "intro": "Osallisuuden ja hyvinvoinnin kokemus, osallistuminen ja vaikuttaminen sekä harrastus- ja yhteisötoiminta.",
       "sections": [
         {
@@ -191,7 +200,7 @@
       "title": "Painopiste 3: Arjen turvallisuus ja hyvinvointia tukevat elinympäristöt",
       "short": "Turvallisuus ja elinympäristöt",
       "image": "leikkipuisto.jpg",
-      "photos": ["lapset-leikki.jpg", "luontopolku.jpg", "yomaisema.jpg"],
+      "photos": ["op-latvala-6471.jpg", "luontopolku.jpg", "yomaisema.jpg"],
       "intro": "Lasten ja nuorten turvallisuus, rikokset ja yleinen turvallisuus, ikääntyneiden turvallisuus sekä lähivirkistysalueiden saavutettavuus.",
       "sections": [
         {
@@ -271,7 +280,7 @@
       "title": "HYTE-kerroin",
       "short": "HYTE-kerroin",
       "image": "uimari.jpg",
-      "photos": ["konsertti.jpg", "uimahalli.jpg"],
+      "photos": ["konsertti.jpg", "uimahalli-2.jpg"],
       "intro": "HYTE-kerroin eli hyvinvoinnin ja terveyden edistämisen valtionosuuden lisäosa koostuu kunnan toimintaa kuvaavista prosessi-indikaattoreista ja väestön hyvinvointia kuvaavista tulosindikaattoreista.",
       "sections": [
         {
@@ -288,7 +297,7 @@
         {
           "title": "Prosessi-indikaattorit",
           "type": "process",
-          "groupImages": { "Kuntajohto": "seminaari.jpg", "Liikunta": "luistimet.jpg", "Perusopetus": "kouluruoka.jpg", "Kulttuuri": "teatteri.jpg" },
+          "groupImages": { "Kuntajohto": "kulttuurijahyvinvointitori-1.jpg", "Liikunta": "luistimet.jpg", "Perusopetus": "kouluruoka.jpg", "Kulttuuri": "teatteri.jpg" },
           "indicators": [
             { "id": "p-5336", "group": "Kuntajohto", "title": "Valtuustolle raportoidaan vuosittain väestön elintavoista ja niiden muutoksista", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 5336 / Kuntajohdon TEAviisari / HYTE-kerroin", "variants": [{ "label": "", "id": 5336 }] },
             { "id": "p-5331", "group": "Kuntajohto", "title": "Talousarviossa ja taloussuunnitelmassa määritellään HYTE-tavoitteiden toteutumisen mittarit", "source": "sotkanet", "better": "higher", "sourceText": "Sotkanet, ind. 5331 / Kuntajohdon TEAviisari / HYTE-kerroin", "variants": [{ "label": "", "id": 5331 }] },
